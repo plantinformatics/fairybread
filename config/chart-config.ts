@@ -11,6 +11,50 @@ export function pcAxisTitle(pc: PcAxis, pve?: number[] | null): string {
   return `${pc} (${(proportion * 100).toFixed(1)}%)`;
 }
 
+export const rainbowColours = [
+  "#E40303", // red
+  "#FF8C00", // orange
+  "#FFED00", // yellow
+  "#008026", // green
+  "#004DFF", // blue
+  "#4B0082", // indigo
+  "#750787", // violet
+];
+
+/** Wraps each character in a Plotly `<span>` so the text renders in rainbow. */
+export function rainbowText(text: string): string {
+  return [...text]
+    .map((char, i) =>
+      char === " "
+        ? char
+        : `<span style="color:${rainbowColours[i % rainbowColours.length]}">${char}</span>`,
+    )
+    .join("");
+}
+
+// Axes are drawn 10x Plotly's defaults (1px lines, 12px ticks, 14px titles).
+const AXIS_SCALE = 10;
+
+/** Oversized rainbow styling for one axis; `index` picks its rainbow colour. */
+function rainbowAxisStyle(index: number, title: string) {
+  const colour = rainbowColours[(index * 2) % rainbowColours.length];
+  return {
+    title: { text: rainbowText(title), font: { size: 14 * AXIS_SCALE } },
+    tickfont: { size: 12 * AXIS_SCALE, color: colour },
+    showline: true,
+    linewidth: 1 * AXIS_SCALE,
+    linecolor: colour,
+    ticks: "outside" as const,
+    ticklen: 5 * AXIS_SCALE,
+    tickwidth: 1 * AXIS_SCALE,
+    tickcolor: colour,
+    zerolinewidth: 1 * AXIS_SCALE,
+    zerolinecolor: colour,
+    // Grow the plot margins to fit the giant tick labels and titles.
+    automargin: true,
+  };
+}
+
 export const chartLayout = {
     autosize: true,
     xaxis: {
@@ -96,17 +140,15 @@ export function buildChartLayout(
 
   const xaxis = {
     ...baseLayout.xaxis,
-    title: { text: pcAxisTitle(pcAxes.x, pve) },
     color: theme.axisColor,
     gridcolor: theme.gridColor,
-    zerolinecolor: theme.zeroLineColor,
+    ...rainbowAxisStyle(0, pcAxisTitle(pcAxes.x, pve)),
   };
   const yaxis = {
     ...baseLayout.yaxis,
-    title: { text: pcAxisTitle(pcAxes.y, pve) },
     color: theme.axisColor,
     gridcolor: theme.gridColor,
-    zerolinecolor: theme.zeroLineColor,
+    ...rainbowAxisStyle(1, pcAxisTitle(pcAxes.y, pve)),
     // Plotly widens whichever axis range is needed to keep units equal, so
     // the plot still fills the panel.
     ...(equalAxisScale && { scaleanchor: "x" as const, scaleratio: 1 }),
@@ -134,10 +176,9 @@ export function buildChartLayout(
         yaxis,
         zaxis: {
           ...baseLayout.xaxis,
-          title: { text: pcAxisTitle(pcAxes.z, pve) },
           color: theme.axisColor,
           gridcolor: theme.gridColor,
-          zerolinecolor: theme.zeroLineColor,
+          ...rainbowAxisStyle(2, pcAxisTitle(pcAxes.z, pve)),
         },
       },
     }),
