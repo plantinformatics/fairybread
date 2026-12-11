@@ -23,6 +23,7 @@ import posthog from 'posthog-js';
 import type { PCAPassportData } from '@/config/table-and-filter-config';
 import { ALL_ACCESSIONS_SUBSET } from '@/config/pca-location-config';
 import { searchParams } from '@/config/search-params';
+import { reportClientError } from '@/lib/client-errors';
 import { splitNdjsonLines, type LoadProgress, type PcaDataStreamEvent } from '@/lib/load-progress';
 
 // ---------------------------------------------------------------------------
@@ -49,6 +50,10 @@ interface PcaDataContextValue {
   isLoading: boolean;
   /** Latest server-reported loading step, or null before the first one arrives. */
   loadProgress: LoadProgress | null;
+  /** True when the last load failed, leaving `rawData` empty. Cleared when a new load starts. */
+  hasLoadError: boolean;
+  /** Load the current crop/subset again, e.g. after a failure. */
+  reload: () => void;
 }
 
 // ---------------------------------------------------------------------------
@@ -74,7 +79,7 @@ const PcaDataContext = createContext<PcaDataContextValue | undefined>(undefined)
  *  1. Owning the `file` and `subset` query-param state via nuqs.
  *  2. Fetching (and re-fetching when `file` or `subset` changes) via
  *     `fetchPCAPassportData`.
- *  3. Exposing `{ file, setFile, subset, setSubset, rawData, pve, isLoading, loadProgress }` to
+ *  3. Exposing `{ file, setFile, subset, setSubset, rawData, pve, isLoading, loadProgress, hasLoadError, reload }` to
  *     any descendant that calls `usePcaData()`.
  */
 export function PcaDataProvider({ children }: { children: React.ReactNode }) {
@@ -104,8 +109,12 @@ export function PcaDataProvider({ children }: { children: React.ReactNode }) {
   const [pve, setPve] = useState<number[] | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [loadProgress, setLoadProgress] = useState<LoadProgress | null>(null);
+  const [hasLoadError, setHasLoadError] = useState<boolean>(false);
+  // Bumped to re-run the load effect without changing the crop/subset.
+  const [loadAttempt, setLoadAttempt] = useState<number>(0);
+  const reload = () => setLoadAttempt((attempt) => attempt + 1);
 
-  // Re-run whenever `file` or `subset` changes (including on first mount).
+  // Re-run whenever `file` or `subset` changes (including on first mount), or on `reload()`.
   // The AbortController prevents a stale fetch from overwriting state if
   // the user switches crops/subsets before the previous request has finished.
   useEffect(() => {
@@ -114,6 +123,7 @@ export function PcaDataProvider({ children }: { children: React.ReactNode }) {
     async function loadData() {
       setIsLoading(true);
       setLoadProgress(null);
+      setHasLoadError(false);
 
       try {
         const params = new URLSearchParams({ file, subset });
@@ -168,12 +178,12 @@ export function PcaDataProvider({ children }: { children: React.ReactNode }) {
           setPve(result.pve);
         }
       } catch (error) {
-        if ((error as Error).name === 'AbortError') return;
+        if (controller.signal.aborted) return;
         console.error('Error loading PCA passport data:', error);
-        if (!controller.signal.aborted) {
-          setRawData([]);
-          setPve(null);
-        }
+        reportClientError(error, 'data-load');
+        setRawData([]);
+        setPve(null);
+        setHasLoadError(true);
       } finally {
         if (!controller.signal.aborted) {
           setIsLoading(false);
@@ -186,10 +196,10 @@ export function PcaDataProvider({ children }: { children: React.ReactNode }) {
     return () => {
       controller.abort();
     };
-  }, [file, subset, noCache]);
+  }, [file, subset, noCache, loadAttempt]);
 
   return (
-    <PcaDataContext.Provider value={{ file, setFile, subset, setSubset, rawData, pve, isLoading, loadProgress }}>
+    <PcaDataContext.Provider value={{ file, setFile, subset, setSubset, rawData, pve, isLoading, loadProgress, hasLoadError, reload }}>
       {children}
     </PcaDataContext.Provider>
   );
