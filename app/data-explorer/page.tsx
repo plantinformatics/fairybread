@@ -15,7 +15,7 @@ import BottomFooter from '@/components/bottom-footer';
 
 export default function Page() {
   // `rawData` and `isLoading` come from the shared context — no local fetch needed.
-  const { rawData, isLoading, loadProgress, pve } = usePcaData();
+  const { rawData, isLoading, loadProgress, hasLoadError, pve } = usePcaData();
 
   const [groupBy, setGroupBy] = useQueryState("groupBy", searchParams.groupBy);
   const { palette, resizablePlot } = usePreferences();
@@ -36,6 +36,7 @@ export default function Page() {
         rawData={rawData}
         isLoading={isLoading}
         loadProgress={loadProgress}
+        hasLoadError={hasLoadError}
         groupBy={groupBy}
         setChartSelection={setChartSelection}
         tableFiltered={tableFiltered}
