@@ -5,6 +5,7 @@ import type { PCAPassportData } from '@/config/table-and-filter-config';
 import { PCAFileInfo, getDatasetInfo } from '@/config/pca-location-config';
 import { usePcaData } from '@/context/pca-data-context';
 import { DataLoadError } from '@/components/data-load-error';
+import { SourceLink } from '@/components/source-link';
 import DatasetCitations from '@/components/dataset-citations';
 import { Button } from '@/components/ui/button';
 import {
@@ -27,7 +28,7 @@ import {
 import { parseInput, matchTerms } from '@/lib/customListParseMatch'
 import { useCustomList } from '@/context/custom-list-context';
 import { createLocalStorageStore, useLocalStorageStore } from '@/lib/local-storage-store';
-import posthog from 'posthog-js';
+import { listMatch, trackEvent } from '@/lib/analytics';
 // The raw pasted text, kept across reloads so the user doesn't lose their input.
 const inputTextStore = createLocalStorageStore<string>(
   'pca-custom-list-text',
@@ -45,7 +46,7 @@ export default function CustomListPage() {
   // `file`, `rawData`, and `isLoading` all come from the shared context —
   // no local fetch needed here. Changing `file` here will trigger a re-fetch
   // in the provider and update all pages simultaneously.
-  const { file, setFile, subset, rawData, isLoading, hasLoadError } = usePcaData();
+  const { file, setFile, subset, dataset, rawData, isLoading, hasLoadError } = usePcaData();
   const { customList, setCustomList} = useCustomList();
 
   // matchedRows and unmatchedTerms are the parsed results; they are NOT
@@ -63,12 +64,7 @@ export default function CustomListPage() {
     const terms = parseInput(inputText);
     const {matched, unmatched} = matchTerms(terms, rawData);
     const genotypeIDList = matched.map(p => p.genotypeID);
-    posthog.capture('custom_list_parsed', {
-      crop: file,
-      terms_entered: terms.length,
-      matched_count: matched.length,
-      unmatched_count: unmatched.length,
-    });
+    trackEvent('custom_list_parsed', { dataset, match: listMatch(matched.length, unmatched.length) });
     setCustomList(genotypeIDList)
     setMatchedRows(matched)
     setUnmatchedTerms(unmatched)
@@ -76,7 +72,6 @@ export default function CustomListPage() {
   };
 
   const handleReset = () => {
-    posthog.capture('custom_list_cleared', { crop: file, list_size: customList.length });
     setInputText("")
     setMatchedRows([])
     setUnmatchedTerms([])
@@ -233,14 +228,13 @@ export default function CustomListPage() {
                           <td className="py-2 pr-4">
                             {/* Genesys uses the DOI as the record URL, not the accession number */}
                             {row.doi ? (
-                              <a
+                              <SourceLink
+                                destination="Genesys"
                                 href={`https://www.genesys-pgr.org/${row.doi}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
                                 className="font-bold underline-offset-4 hover:underline"
                               >
                                 {row.accessionNumber || '—'}
-                              </a>
+                              </SourceLink>
                             ) : (
                               row.accessionNumber || '—'
                             )}
@@ -250,14 +244,13 @@ export default function CustomListPage() {
                           </td>
                           <td className="py-2">
                             {row.doi ? (
-                              <a
+                              <SourceLink
+                                destination="Accession DOI"
                                 href={`https://doi.org/${row.doi}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
                                 className="text-xs underline-offset-4 hover:underline"
                               >
                                 {row.doi}
-                              </a>
+                              </SourceLink>
                             ) : (
                               '—'
                             )}
@@ -335,10 +328,7 @@ export default function CustomListPage() {
                   size="sm"
                   variant="ghost"
                   className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
-                  onClick={() => {
-                    posthog.capture('custom_list_cleared', { crop: file, list_size: customList.length });
-                    setCustomList([]);
-                  }}
+                  onClick={() => setCustomList([])}
                 >
                   <X className="size-3.5" />
                   Clear

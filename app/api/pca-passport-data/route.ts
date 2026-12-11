@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { fetchPCAPassportData } from '@/lib/fetchPCAPassportData';
 import { ALL_ACCESSIONS_SUBSET } from '@/config/pca-location-config';
 import { createCancellableStream } from '@/lib/cancellable-stream';
-import { getPostHogClient } from '@/lib/posthog-server';
 import type { PcaDataStreamEvent } from '@/lib/load-progress';
 
 /**
@@ -36,18 +35,7 @@ export async function GET(request: NextRequest) {
       write(resultLine);
     } catch (error) {
       console.error(`Error in /api/pca-passport-data (${file}, ${subset}):`, error);
-      const posthog = getPostHogClient();
-      posthog.capture({
-        distinctId: 'server',
-        event: 'data_load_failed',
-        properties: {
-          file,
-          subset,
-          error_message: error instanceof Error ? error.message : 'Unknown error',
-        },
-      });
       send({ type: 'error', error: error instanceof Error ? error.message : 'Unknown error' });
-      await posthog.flush().catch(() => {}); // an analytics outage mustn't break the stream
     }
   });
 
