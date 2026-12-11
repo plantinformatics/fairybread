@@ -19,10 +19,10 @@
 
 import { createContext, useContext, useEffect, useState } from 'react';
 import { useQueryState } from 'nuqs';
-import posthog from 'posthog-js';
 import type { PCAPassportData } from '@/config/table-and-filter-config';
 import { ALL_ACCESSIONS_SUBSET } from '@/config/pca-location-config';
 import { searchParams } from '@/config/search-params';
+import { datasetName, loadDurationBucket, trackEvent, type LoadResult } from '@/lib/analytics';
 import { reportClientError } from '@/lib/client-errors';
 import { splitNdjsonLines, type LoadProgress, type PcaDataStreamEvent } from '@/lib/load-progress';
 
@@ -42,6 +42,8 @@ interface PcaDataContextValue {
   subset: string;
   /** Update the selected subset. The URL query param is updated automatically. */
   setSubset: (s: string) => void;
+  /** Readable name of the selected crop and subset, e.g. "Wheat - All Accessions". */
+  dataset: string;
   /** The full loaded dataset for the selected crop/subset. Empty array while loading. */
   rawData: PCAPassportData[];
   /** Proportion of variance explained per PC (index 0 = PC1), or null if unavailable. */
@@ -79,7 +81,7 @@ const PcaDataContext = createContext<PcaDataContextValue | undefined>(undefined)
  *  1. Owning the `file` and `subset` query-param state via nuqs.
  *  2. Fetching (and re-fetching when `file` or `subset` changes) via
  *     `fetchPCAPassportData`.
- *  3. Exposing `{ file, setFile, subset, setSubset, rawData, pve, isLoading, loadProgress, hasLoadError, reload }` to
+ *  3. Exposing `{ file, setFile, subset, setSubset, dataset, rawData, pve, isLoading, loadProgress, hasLoadError, reload }` to
  *     any descendant that calls `usePcaData()`.
  */
 export function PcaDataProvider({ children }: { children: React.ReactNode }) {
@@ -89,6 +91,7 @@ export function PcaDataProvider({ children }: { children: React.ReactNode }) {
   // Keep the selected subset in the URL (?subset=All%20Accessions) alongside `file`.
   const [subset, setQuerySubset] = useQueryState('subset', searchParams.subset);
   const [noCache] = useQueryState('nocache', searchParams.nocache);
+  const dataset = datasetName(file, subset);
 
   // Wrap the nuqs setters so callers only need to pass a string — the underlying
   // nuqs setter also accepts null (to clear), but we hide that complexity here.
@@ -96,12 +99,10 @@ export function PcaDataProvider({ children }: { children: React.ReactNode }) {
   // selection back to "All Accessions" — a subset name from one crop is meaningless
   // (or could silently mismatch) for another.
   const setFile = (f: string) => {
-    posthog.capture('crop_selected', { crop: f, previous_crop: file });
     setQueryFile(f);
     setQuerySubset(ALL_ACCESSIONS_SUBSET);
   };
   const setSubset = (s: string) => {
-    posthog.capture('subset_changed', { subset: s, crop: file, previous_subset: subset });
     setQuerySubset(s);
   };
 
@@ -119,6 +120,17 @@ export function PcaDataProvider({ children }: { children: React.ReactNode }) {
   // the user switches crops/subsets before the previous request has finished.
   useEffect(() => {
     const controller = new AbortController();
+
+    // Each load is tracked once, with whichever outcome comes first.
+    const startTime = performance.now();
+    let isTracked = false;
+    const trackLoad = (result: LoadResult) => {
+      if (isTracked) return;
+      isTracked = true;
+      trackEvent('dataset_load', { dataset, result });
+    };
+    const trackAbandoned = () => trackLoad('abandoned');
+    window.addEventListener('pagehide', trackAbandoned);
 
     async function loadData() {
       setIsLoading(true);
@@ -176,11 +188,13 @@ export function PcaDataProvider({ children }: { children: React.ReactNode }) {
         if (!controller.signal.aborted) {
           setRawData(result.data);
           setPve(result.pve);
+          trackLoad(result.data.length === 0 ? 'empty' : loadDurationBucket(performance.now() - startTime));
         }
       } catch (error) {
         if (controller.signal.aborted) return;
         console.error('Error loading PCA passport data:', error);
         reportClientError(error, 'data-load');
+        trackLoad('failed');
         setRawData([]);
         setPve(null);
         setHasLoadError(true);
@@ -194,12 +208,14 @@ export function PcaDataProvider({ children }: { children: React.ReactNode }) {
     loadData();
 
     return () => {
+      trackAbandoned();
+      window.removeEventListener('pagehide', trackAbandoned);
       controller.abort();
     };
-  }, [file, subset, noCache, loadAttempt]);
+  }, [file, subset, dataset, noCache, loadAttempt]);
 
   return (
-    <PcaDataContext.Provider value={{ file, setFile, subset, setSubset, rawData, pve, isLoading, loadProgress, hasLoadError, reload }}>
+    <PcaDataContext.Provider value={{ file, setFile, subset, setSubset, dataset, rawData, pve, isLoading, loadProgress, hasLoadError, reload }}>
       {children}
     </PcaDataContext.Provider>
   );

@@ -11,6 +11,12 @@ const isActiveFilter = (filter: Filter): boolean => {
   return Boolean(filter.values)
 }
 
+/** Whether the user has given the filter a value. A filter starts without one when it's added. */
+export const hasFilterInput = (filter: Filter): boolean =>
+  filter.operator === "empty" ||
+  filter.operator === "not_empty" ||
+  (filter.values ?? []).some((value) => String(value).trim() !== "")
+
 const isValueEmpty = (value: unknown): boolean => {
   if (value === null || value === undefined) return true
   if (typeof value === "string") return value.trim() === ""

@@ -1,6 +1,7 @@
 'use client';
 
 import { ChevronDown, FileText, SquareArrowOutUpRight } from "lucide-react";
+import { SourceLink } from "@/components/source-link";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -28,17 +29,16 @@ export default function DatasetCitations({
 
   return (
     <span className="inline-flex min-w-0 items-center gap-1">
-      <a
+      <SourceLink
+        destination="Dataset DOI"
         href={primary.doiUrl}
-        target="_blank"
-        rel="noopener noreferrer"
         title={primary.title}
         className={cn("inline-flex min-w-0 items-center gap-1.5 leading-none hover:underline", className)}
       >
         <FileText className="size-3.5 shrink-0" />
         <span className="truncate">{primary.title}</span>
         <SquareArrowOutUpRight className="size-3.5 shrink-0" />
-      </a>
+      </SourceLink>
       {others.length > 0 && (
         <DropdownMenu>
           <DropdownMenuTrigger
@@ -54,7 +54,7 @@ export default function DatasetCitations({
               {citations.map((citation) => (
                 <DropdownMenuItem
                   key={citation.doiUrl}
-                  render={<a href={citation.doiUrl} target="_blank" rel="noopener noreferrer" />}
+                  render={<SourceLink destination="Dataset DOI" href={citation.doiUrl} />}
                 >
                   <FileText className="text-muted-foreground" />
                   <span className="truncate">{citation.title}</span>
