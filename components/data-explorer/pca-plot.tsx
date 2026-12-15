@@ -7,6 +7,7 @@ import posthog from "posthog-js";
 import { buildGroupedEntries, createPlotData } from "@/lib/dataProcessing";
 import { chartConfig, buildChartLayout } from "@/config/chart-config";
 import type { PCAPassportData } from "@/config/table-and-filter-config";
+import { DataLoadError } from "@/components/data-load-error";
 import { LoadingOverlay } from "@/components/data-explorer/pca-plot-loading-overlay";
 import { usePreferences } from "@/context/preferences-context";
 import type { LoadProgress } from "@/lib/load-progress";
@@ -21,6 +22,7 @@ export function PcaPlot({
   rawData, 
   isLoading,
   loadProgress = null,
+  hasLoadError,
   groupBy, 
   setChartSelection, 
   tableFiltered, 
@@ -31,6 +33,7 @@ export function PcaPlot({
   rawData: PCAPassportData[];
   isLoading: boolean;
   loadProgress?: LoadProgress | null;
+  hasLoadError: boolean;
   groupBy: string;
   setChartSelection: React.Dispatch<React.SetStateAction<{ IID: string[] }>>;
   tableFiltered: { IID: string[] };
@@ -95,6 +98,11 @@ export function PcaPlot({
   return (
       <div ref={containerRef} className="relative w-full h-full min-w-0 overflow-hidden box-border">
         {isPlotLoading && <LoadingOverlay message="Loading plot..." progress={isLoading ? loadProgress : null} />}
+        {hasLoadError && (
+          <div className="absolute inset-0 z-10 flex items-center justify-center bg-background p-4">
+            <DataLoadError />
+          </div>
+        )}
         <Plot
           data={data}
           layout={dynamicLayout}

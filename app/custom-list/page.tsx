@@ -4,6 +4,7 @@ import { useState } from 'react';
 import type { PCAPassportData } from '@/config/table-and-filter-config';
 import { PCAFileInfo, getDatasetInfo } from '@/config/pca-location-config';
 import { usePcaData } from '@/context/pca-data-context';
+import { DataLoadError } from '@/components/data-load-error';
 import DatasetCitations from '@/components/dataset-citations';
 import { Button } from '@/components/ui/button';
 import {
@@ -44,7 +45,7 @@ export default function CustomListPage() {
   // `file`, `rawData`, and `isLoading` all come from the shared context —
   // no local fetch needed here. Changing `file` here will trigger a re-fetch
   // in the provider and update all pages simultaneously.
-  const { file, setFile, subset, rawData, isLoading } = usePcaData();
+  const { file, setFile, subset, rawData, isLoading, hasLoadError } = usePcaData();
   const { customList, setCustomList} = useCustomList();
 
   // matchedRows and unmatchedTerms are the parsed results; they are NOT
@@ -148,6 +149,8 @@ export default function CustomListPage() {
               <Loader2 className="size-4 animate-spin" />
               Loading {file} data…
             </div>
+          ) : hasLoadError ? (
+            <DataLoadError />
           ) : (
             <>
               <textarea

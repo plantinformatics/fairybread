@@ -24,6 +24,7 @@ async function fetchAndParsePCAFile(PCAFileURL: string, noCache: boolean, tags: 
   if (!response.ok) {
     const errorText = await response.text();
     console.log(chalk.red(`Error response: ${errorText.substring(0, 200)}`));
+    throw new Error(`Failed to fetch PCA file ${PCAFileURL}: HTTP ${response.status}`);
   }
   const tsv = await response.text();
   const data: PCARow[] = parse(
