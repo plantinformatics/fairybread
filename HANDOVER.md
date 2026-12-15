@@ -2,17 +2,17 @@
 
 For the developer taking over Fairybread. Read this first, then the [README](./README.md) (features, adding crops and subsets, file naming) and [AGENTS.md](./AGENTS.md) (project map and gotchas). This doc covers what those don't: access, the data update process end to end, and open work.
 
-Snapshot as of 8 December 2026, release [v1.5.0](https://github.com/plantinformatics/fairybread/releases/tag/v1.5.0).
+Snapshot as of 15 December 2026, release [v1.5.0](https://github.com/plantinformatics/fairybread/releases/tag/v1.5.0).
 
 ## Day one checklist
 
 1. Get admin on the GitHub repo [plantinformatics/fairybread](https://github.com/plantinformatics/fairybread)
-2. Get access to the Vercel project (see [Accounts and access](#accounts-and-access). It currently lives in a personal scope, so this needs a transfer)
+2. Get added to the Plantinformatics Vercel team, which owns the project and its Blob store (see [Accounts and access](#accounts-and-access))
 3. Get access to the PostHog project
 4. Clone, then:
    ```bash
    bun install
-   vercel link           # pick the fairybread project. Overwrites .env.local
+   vercel link           # pick the Plantinformatics team, then fairybread. Overwrites .env.local
    vercel env pull       # PostHog vars. The app runs without them, analytics just won't send
    bun run dev           # http://localhost:3000 -> /data-explorer
    bun run check         # typecheck + tests, must pass before merging
@@ -24,9 +24,9 @@ Snapshot as of 8 December 2026, release [v1.5.0](https://github.com/plantinforma
 | Service | What it's for | Where | Current owner | Handover action |
 |---|---|---|---|---|
 | GitHub | Code, PRs, issues, releases, CI | `plantinformatics/fairybread` (public) | Admins: `kennyAgricultureVic`, `Don-Isdale`, `gabrielkg` | Add the new developer as admin |
-| Vercel project | Hosting, preview deploys per PR, prod on merge to `main` | Project `fairybread` in scope `kennyagriculturevics-projects` | `kennyAgricultureVic` (personal scope) | **Transfer the project to an organisation team** (Vercel → Project Settings → Transfer). Otherwise access leaves with the account |
-| Vercel Blob store | Hosts the PCA/PVE `.txt` files | `https://bry2ac73eslo6pzp.public.blob.vercel-storage.com` | Same scope as the project | Moves with the project transfer. Check the `PCAFile_READ_WRITE_TOKEN` env var still exists afterwards |
-| Domain | `fairybread.plantinformatics.io` | DNS for `plantinformatics.io` is managed outside this repo | plantinformatics | Confirm who controls DNS. Re-check the domain in Vercel after a transfer |
+| Vercel project | Hosting, preview deploys per PR, prod on merge to `main` | Project `fairybread` in team `plantinformatics-15d995b0` | Plantinformatics team | Add the new developer to the team. If an old checkout's `vercel` commands say the project was deleted or transferred, rerun `vercel link` |
+| Vercel Blob store | Hosts the PCA/PVE `.txt` files | Store `fairybread-pca-files`, `https://tfcdpwukmn3plbia.public.blob.vercel-storage.com` | Plantinformatics team | Comes with team access. The old `PCA-files` store is still in `kennyAgricultureVic`'s personal scope. See [Retiring the old Blob store](#retiring-the-old-blob-store) |
+| Domain | `fairybread.plantinformatics.io` | DNS for `plantinformatics.io` is managed outside this repo | plantinformatics | Confirm who controls DNS. The domain is verified on the Vercel project |
 | PostHog | Product analytics and client exceptions | US cloud. Proxied through `/ingest/*` (`next.config.ts`) | `kennyAgricultureVic` | Invite the new developer or move the project to an org |
 | Genolink API | Passport data from Genesys | `https://genolink.plantinformatics.io/api/genesys/accession/query` | plantinformatics | No key needed. Know who to contact when it's down or rejects IDs |
 | Harvard Dataverse | Source of the PCA datasets (DOIs in README) | dataverse.harvard.edu | AGG / CAIGE data teams | Nothing to transfer. New releases arrive from here |
@@ -37,7 +37,8 @@ Snapshot as of 8 December 2026, release [v1.5.0](https://github.com/plantinforma
 |---|---|---|
 | `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN` | Preview, Production | `instrumentation-client.ts` |
 | `NEXT_PUBLIC_POSTHOG_HOST` | Preview, Production | `lib/posthog-server.ts` |
-| `PCAFile_READ_WRITE_TOKEN` | All | Not read by the app. It's the Blob write token, used only when uploading data files |
+| `BLOB_READ_WRITE_TOKEN` | All | Not read by the app. It's the write token for `fairybread-pca-files`, used only when uploading data files |
+| `PCAFile_READ_WRITE_TOKEN` | All | Nothing. It's the write token for the old store. Delete it when that store is retired |
 
 No secrets are needed to run the app locally.
 
@@ -65,9 +66,9 @@ Use this when AGG or CAIGE publish a new release, or someone wants a new crop or
      console.log(blob.url);
    }
    EOF
-   BLOB_READ_WRITE_TOKEN=<value of PCAFile_READ_WRITE_TOKEN> bun upload.ts ~/data/barley-260430-all.pcs.txt ~/data/barley-260430-all.pve.txt
+   BLOB_READ_WRITE_TOKEN=<token> bun upload.ts ~/data/barley-260430-all.pcs.txt ~/data/barley-260430-all.pve.txt
    ```
-   Get the token from Vercel → Project → Settings → Environment Variables. `vercel link` overwrites `.env.local`, so don't keep it there
+   Get `BLOB_READ_WRITE_TOKEN` from Vercel → Project → Settings → Environment Variables. `vercel link` overwrites `.env.local`, so don't keep it there
 4. **Point the config at it.** Edit `config/pca-location-config.ts`: add or update the crop/subset entry with `blobUrl('<file name>')` and its `citations` (title + DOI; merged datasets list every source, primary first). See README "Adding a new crop" / "Adding a subset"
 5. **Update the README** Data Sources table
 6. **Check it**:
@@ -79,6 +80,14 @@ Use this when AGG or CAIGE publish a new release, or someone wants a new crop or
 7. **Open a PR**, check the preview deploy loads the dataset, merge, then refresh the cache for that crop from `/settings` in production
 
 Old files stay in the Blob store. Delete them once nothing in `config/pca-location-config.ts` references them.
+
+### Retiring the old Blob store
+
+The 16 files the app uses were copied to the Plantinformatics store on 15 December 2026. The old store's other files aren't referenced on `main` and weren't copied. Once the config change pointing at the new store ([#45](https://github.com/plantinformatics/fairybread/pull/45)) is live in production:
+
+1. Rebase open branches onto `main`. Branches and preview deploys from before the change still read the old store
+2. Delete the `PCA-files` store from the personal scope
+3. Delete the `PCAFile_READ_WRITE_TOKEN` env var from the project
 
 ## Open work and known issues
 
