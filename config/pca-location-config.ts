@@ -26,7 +26,7 @@ export const ALL_ACCESSIONS_SUBSET = 'All Accessions';
 
 // Data files live in the Vercel Blob store and are named `<crop>-<release>-<subset>.<pcs|pve>.txt`
 // (see README "Data file naming").
-const BLOB_BASE_URL = 'https://bry2ac73eslo6pzp.public.blob.vercel-storage.com';
+const BLOB_BASE_URL = 'https://tfcdpwukmn3plbia.public.blob.vercel-storage.com';
 const blobUrl = (fileName: string) => `${BLOB_BASE_URL}/${fileName}`;
 
 const AGG_BARLEY_260430: DatasetCitation = { title: 'AGG Barley - Release 260430', doiUrl: 'https://doi.org/10.7910/DVN/LXU0WD' };
