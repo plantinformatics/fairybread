@@ -33,6 +33,8 @@ Where things live:
 - `context/`: shared client state (data, preferences, custom list, theme)
 - `lib/`: pure logic. New logic that can be pure should go here with a colocated `*.test.ts`
 - `components/ui`, `components/reui`: vendored component libraries. Avoid editing unless fixing a bug in them
+- `lib/analytics.ts`: every custom Vercel Web Analytics event, sent with `trackEvent`. Max 2 properties per event (Vercel Pro limit)
+- `lib/client-errors.ts`: browser errors, posted to `/api/client-errors` and logged as `Browser error:` in Vercel's runtime logs
 - README covers adding crops, subsets and passport fields
 
 ## Data files

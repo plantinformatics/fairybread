@@ -12,7 +12,6 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { columns } from '@/config/table-and-filter-config';
 import { ChevronsUpDown, Group } from 'lucide-react';
-import posthog from 'posthog-js';
 
 const groupingColumns = columns.filter(
   (col): col is (typeof columns)[number] & { accessorKey: string } =>
@@ -26,11 +25,6 @@ export function PcaGroupByDropdown({
   groupBy: string;
   setGroupBy: (value: string) => void | Promise<unknown>;
 }) {
-  const onGroupByChange = (value: string) => {
-    posthog.capture('group_by_changed', { group_by: value, previous_group_by: groupBy });
-    void setGroupBy(value);
-  };
-
   const options = [
     ...groupingColumns.map((col) => ({
       value: col.accessorKey,
@@ -57,7 +51,7 @@ export function PcaGroupByDropdown({
       <DropdownMenuContent align="end">
         <DropdownMenuGroup>
           <DropdownMenuLabel className="font-medium">Group graph by</DropdownMenuLabel>
-          <DropdownMenuRadioGroup value={groupBy} onValueChange={onGroupByChange}>
+          <DropdownMenuRadioGroup value={groupBy} onValueChange={(value: string) => void setGroupBy(value)}>
             {options.map((option) => (
               <DropdownMenuRadioItem key={option.value} value={option.value}>
                 {option.label}

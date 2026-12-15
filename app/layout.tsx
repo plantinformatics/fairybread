@@ -11,6 +11,7 @@ import { PcaDataProvider } from "@/context/pca-data-context"
 import { PreferencesProvider } from "@/context/preferences-context";
 import { CustomListProvider } from "@/context/custom-list-context";
 import { Analytics } from '@vercel/analytics/next';
+import { SpeedInsights } from '@vercel/speed-insights/next';
 import "./globals.css";
 
 import BreadCrumbNav from "@/components/bread-crumb-nav"
@@ -100,6 +101,7 @@ export default function RootLayout({
           </Suspense>
         </NuqsAdapter>
         <Analytics />
+        <SpeedInsights />
       </body>
     </html>
   );

@@ -19,6 +19,7 @@ import type { CellContext, ColumnDef, HeaderContext, RowData } from "@tanstack/r
 import { DataGridColumnHeader } from "@/components/reui/data-grid/data-grid-column-header"
 import type { FilterFieldConfig } from "@/components/reui/filters"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { SourceLink } from "@/components/source-link"
 
 declare module "@tanstack/react-table" {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -216,14 +217,13 @@ export const columns: FilterableColumnDef[] = [
             return (
                 <span className="flex min-w-0 items-center gap-2">
                     {color && <GroupColorDot color={color} />}
-                    <a
+                    <SourceLink
+                        destination="Genesys"
                         href={"https://www.genesys-pgr.org/" + row.original.doi as string}
-                        target="_blank"
-                        rel="noopener noreferrer"
                         className="min-w-0 break-words font-bold underline-offset-4 hover:underline"
                     >
                       {row.original.accessionNumber as string}
-                    </a>
+                    </SourceLink>
                 </span>
             )
         },
@@ -298,14 +298,13 @@ export const columns: FilterableColumnDef[] = [
         accessorKey: "doi",
         header: "DOI",
         cell: ({ getValue }) => (
-            <a
+            <SourceLink
+                destination="Accession DOI"
                 href={"https://doi.org/" +getValue() as string}
-                target="_blank"
-                rel="noopener noreferrer"
                 className="font-bold underline-offset-4 hover:underline"
             >
               {getValue() as string}
-            </a>
+            </SourceLink>
         ),
         enableSorting: false,
         meta: {

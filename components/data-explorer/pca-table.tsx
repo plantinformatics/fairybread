@@ -16,6 +16,7 @@ import {
 } from '@tanstack/react-table';
 
 import { columns, fields, PCAPassportData } from '@/config/table-and-filter-config';
+import { useFilterAnalytics } from '@/hooks/use-filter-analytics';
 import { useTableFilters } from '@/hooks/use-table-filters';
 import { PcaTableToolbar } from '@/components/data-explorer/pca-table-toolbar';
 import { useCustomList } from '@/context/custom-list-context';
@@ -87,6 +88,8 @@ export function PcaTable({
       setPagination((prev) => ({ ...prev, pageIndex: 0 }));
     },
   });
+
+  useFilterAnalytics(appliedFilters, filteredData.length, !isLoading && rawData.length > 0);
 
   // Column accessorKeys that currently have a non-empty *applied* filter
   // (customList → genotypeID). Uses the debounced filters so colour-map

@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useTransition } from "react";
-import posthog from "posthog-js";
 import { toast } from "sonner";
 
 import { refreshDatasetCache } from "@/app/settings/actions";
@@ -45,7 +44,6 @@ export function RefreshDataCache() {
     startTransition(async () => {
       try {
         await refreshDatasetCache(targetCrop, targetSubset);
-        posthog.capture('data_cache_refreshed', { crop: targetCrop ?? 'all', subset: targetSubset ?? 'all' });
         setOpen(false);
         // The data explorer keeps already-loaded data in memory, so a full page load is needed to see the update
         const params = new URLSearchParams({

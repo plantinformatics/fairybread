@@ -2,14 +2,15 @@ import dynamic from "next/dynamic"
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCallback, useEffect, useRef, useMemo } from "react";
 import type { PlotSelectionEvent } from "plotly.js";
-import posthog from "posthog-js";
 
 import { buildGroupedEntries, createPlotData } from "@/lib/dataProcessing";
 import { chartConfig, buildChartLayout } from "@/config/chart-config";
 import type { PCAPassportData } from "@/config/table-and-filter-config";
 import { DataLoadError } from "@/components/data-load-error";
 import { LoadingOverlay } from "@/components/data-explorer/pca-plot-loading-overlay";
+import { usePcaData } from "@/context/pca-data-context";
 import { usePreferences } from "@/context/preferences-context";
+import { trackEvent } from "@/lib/analytics";
 import type { LoadProgress } from "@/lib/load-progress";
 
 const Plot = dynamic(() => import("react-plotly.js"), {
@@ -45,6 +46,7 @@ export function PcaPlot({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const resizeDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const { pcAxes, squarePlot } = usePreferences();
+  const { dataset } = usePcaData();
 
   // react-plotly.js's `useResizeHandler` only reacts to `window` resize
   // events, so dragging the resizable panel handle (which resizes this
@@ -83,15 +85,12 @@ export function PcaPlot({
   const handleSelected = useCallback((eventData: Readonly<PlotSelectionEvent>) => {
     if (eventData?.points?.length > 0) {
       const selectedIDs = eventData.points.map((point) => point.text);
-      posthog.capture('plot_selection_made', {
-        selected_count: selectedIDs.length,
-        group_by: groupBy,
-      });
+      trackEvent('plot_selection_made', { dataset, group_by: groupBy });
       setChartSelection((prev) => ({ ...prev, IID: selectedIDs }));
     } else {
       setChartSelection((prev) => ({ ...prev, IID: [] }));
     }
-  }, [setChartSelection, groupBy]);
+  }, [setChartSelection, dataset, groupBy]);
 
   const isPlotLoading = isLoading;
 
