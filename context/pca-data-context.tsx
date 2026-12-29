@@ -21,7 +21,7 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import { useQueryState } from 'nuqs';
 import type { PCAPassportData } from '@/config/table-and-filter-config';
 import { ALL_ACCESSIONS_SUBSET } from '@/config/pca-location-config';
-import { searchParams } from '@/config/search-params';
+import { CUSTOM_LIST_FILTER_KEY, searchParams } from '@/config/search-params';
 import { datasetName, loadDurationBucket, trackEvent, type LoadResult } from '@/lib/analytics';
 import { reportClientError } from '@/lib/client-errors';
 import { splitNdjsonLines, type LoadProgress, type PcaDataStreamEvent } from '@/lib/load-progress';
@@ -90,6 +90,7 @@ export function PcaDataProvider({ children }: { children: React.ReactNode }) {
   const [file, setQueryFile] = useQueryState('file', searchParams.file);
   // Keep the selected subset in the URL (?subset=All%20Accessions) alongside `file`.
   const [subset, setQuerySubset] = useQueryState('subset', searchParams.subset);
+  const [, setQueryCustomList] = useQueryState(CUSTOM_LIST_FILTER_KEY, searchParams[CUSTOM_LIST_FILTER_KEY]);
   const [noCache] = useQueryState('nocache', searchParams.nocache);
   const dataset = datasetName(file, subset);
 
@@ -97,10 +98,12 @@ export function PcaDataProvider({ children }: { children: React.ReactNode }) {
   // nuqs setter also accepts null (to clear), but we hide that complexity here.
   // Subsets are crop-specific, so switching crop always resets the subset
   // selection back to "All Accessions" — a subset name from one crop is meaningless
-  // (or could silently mismatch) for another.
+  // (or could silently mismatch) for another. The custom list filter is dropped for the
+  // same reason: its genotype IDs would otherwise be adopted as the new crop's list.
   const setFile = (f: string) => {
     setQueryFile(f);
     setQuerySubset(ALL_ACCESSIONS_SUBSET);
+    setQueryCustomList(null);
   };
   const setSubset = (s: string) => {
     setQuerySubset(s);

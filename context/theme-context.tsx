@@ -1,28 +1,43 @@
 'use client';
 
-import { createContext, useContext, useEffect, useMemo } from 'react';
+import { createContext, useContext, useEffect, useMemo, useSyncExternalStore } from 'react';
 import { createLocalStorageStore, useLocalStorageStore } from '@/lib/local-storage-store';
 
 const STORAGE_KEY = 'theme';
 
+/** `system` follows the device's light or dark setting. */
+export type Theme = 'light' | 'dark' | 'system';
+
 type ThemeContextValue = {
+  /** The user's choice. Use `isDark` for the theme on screen. */
+  theme: Theme;
+  setTheme: (theme: Theme) => void;
   isDark: boolean;
-  setIsDark: (nextIsDark: boolean) => void;
+  /** Switch to the opposite of the theme on screen. */
   toggleTheme: () => void;
 };
 
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
-// With nothing stored, follow the OS preference. SSR and hydration render light.
-const themeStore = createLocalStorageStore<boolean>(
+const themeStore = createLocalStorageStore<Theme>(
   STORAGE_KEY,
-  (raw) => (raw !== null ? raw === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches),
-  (isDark) => (isDark ? 'dark' : 'light'),
-  false,
+  (raw) => (raw === 'light' || raw === 'dark' ? raw : 'system'),
+  String,
 );
 
+const systemDarkQuery = () => window.matchMedia('(prefers-color-scheme: dark)');
+
+const subscribeToSystemTheme = (onChange: () => void) => {
+  const query = systemDarkQuery();
+  query.addEventListener('change', onChange);
+  return () => query.removeEventListener('change', onChange);
+};
+
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const isDark = useLocalStorageStore(themeStore);
+  const theme = useLocalStorageStore(themeStore);
+  // SSR and hydration render light.
+  const isSystemDark = useSyncExternalStore(subscribeToSystemTheme, () => systemDarkQuery().matches, () => false);
+  const isDark = theme === 'system' ? isSystemDark : theme === 'dark';
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', isDark);
@@ -30,11 +45,12 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo(
     () => ({
+      theme,
+      setTheme: themeStore.set,
       isDark,
-      setIsDark: themeStore.set,
-      toggleTheme: () => themeStore.set(!themeStore.getSnapshot()),
+      toggleTheme: () => themeStore.set(isDark ? 'light' : 'dark'),
     }),
-    [isDark]
+    [theme, isDark]
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;

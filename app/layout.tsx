@@ -45,7 +45,7 @@ function AppFrame({
   return (
     <SidebarProvider defaultOpen={defaultOpen}>
       <AppSidebar />
-      <SidebarInset className="min-w-0 overflow-x-hidden pr-3 pl-2"> {/* right is larger to account for the scroll */}
+      <SidebarInset className="min-w-0 overflow-x-clip pr-3 pl-2"> {/* right is larger to account for the scroll. `clip`, as `hidden` stops `sticky` working */}
         <div className="py-3 z-50 flex items-center gap-2">
           <SidebarToggle />
           <BreadCrumbNav />
@@ -93,11 +93,12 @@ export default function RootLayout({
               <PreferencesProvider>
                 {/* PcaDataProvider owns the shared fetch state — must sit inside
                   NuqsAdapter (already the parent) so useQueryState works */}
-                <CustomListProvider>
-                  <PcaDataProvider>
+                <PcaDataProvider>
+                  {/* Keeps a list per crop, so it reads the crop from PcaDataProvider */}
+                  <CustomListProvider>
                     <AppFrameWithCookie>{children}</AppFrameWithCookie>
-                  </PcaDataProvider>
-                </CustomListProvider>
+                  </CustomListProvider>
+                </PcaDataProvider>
               </PreferencesProvider>
             </ThemeProvider>
           </Suspense>

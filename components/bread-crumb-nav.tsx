@@ -19,11 +19,14 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { ALL_ACCESSIONS_SUBSET, PCAFileInfo, getDatasetInfo, getSubsetNames } from "@/config/pca-location-config";
 import { serializeSearchParams } from "@/config/search-params";
+import { useSidebar } from "@/components/ui/sidebar";
 import { usePcaData } from "@/context/pca-data-context";
 
 export default function BreadCrumbNav() {
   // The FairyBread link keeps every current param, so it never drops the crop or filters.
   const currentParams = useSearchParams();
+  // The open sidebar already shows the name next to the logo.
+  const { open: isSidebarOpen } = useSidebar();
   const cropOptions = Array.from(PCAFileInfo.keys());
   // Reads/writes go through the shared context so that switching crop here
   // resets the subset selection everywhere (see `setFile` in the provider).
@@ -40,15 +43,19 @@ export default function BreadCrumbNav() {
   return (
     <Breadcrumb>
       <BreadcrumbList>
-        <BreadcrumbItem>
-          <BreadcrumbLink
-            render={<Link href={serializeSearchParams(`/data-explorer?${currentParams}`, {})} />}
-            className="text-foreground font-semibold tracking-tight text-base"
-          >
-            FairyBread
-          </BreadcrumbLink>
-        </BreadcrumbItem>
-        <BreadcrumbSeparator />
+        {!isSidebarOpen && (
+          <>
+            <BreadcrumbItem>
+              <BreadcrumbLink
+                render={<Link href={serializeSearchParams(`/data-explorer?${currentParams}`, {})} />}
+                className="text-foreground font-semibold tracking-tight text-base"
+              >
+                FairyBread
+              </BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator />
+          </>
+        )}
         <BreadcrumbItem>
           <DropdownMenu>
             <DropdownMenuTrigger className="flex items-center">

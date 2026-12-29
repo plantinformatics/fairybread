@@ -11,6 +11,8 @@
 
 ## Frontend specific
 
+- FairyBread is a desktop app. Mobile and phone-width layouts are not supported, so don't design, fix or test for them. Layouts must still work in a 1280px wide window with the sidebar open.
+
 ### shadcn
 
 This project uses shadcn for other general purpose UI components.
@@ -28,7 +30,7 @@ Data flow:
 4. Merged rows feed the plot (`components/data-explorer/pca-plot.tsx`, traces from `lib/dataProcessing.ts`) and table (`components/data-explorer/pca-table.tsx`, filtering in `lib/filter-engine.ts` + `hooks/use-table-filters.ts`)
 
 Where things live:
-- `app/data-explorer`, `app/custom-list`, `app/settings`: real pages. Other `app/*` pages are component demos
+- `app/data-explorer`, `app/custom-list`, `app/settings`: the only pages. Don't add component demo pages, as they ship to the live site
 - `config/`: crops and datasets, table columns and filters (columns drive the Genolink `select` param), chart palettes
 - `context/`: shared client state (data, preferences, custom list, theme)
 - `lib/`: pure logic. New logic that can be pure should go here with a colocated `*.test.ts`

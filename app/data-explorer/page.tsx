@@ -74,7 +74,7 @@ export default function Page() {
   );
 }
 
-/** Drag-to-resize panel when enabled in advanced settings, otherwise a fixed default height. */
+/** Drag-to-resize panel when enabled in settings, otherwise a fixed default height. */
 function PlotPanel({ resizable, children }: { resizable: boolean; children: React.ReactNode }) {
   if (resizable) return <ResizablePlotPanel>{children}</ResizablePlotPanel>;
   return <div className="w-full min-w-0" style={{ height: DEFAULT_PLOT_HEIGHT }}>{children}</div>;

@@ -2,9 +2,11 @@ import { afterAll, beforeEach, expect, test } from "bun:test"
 import {
   DEFAULT_PC_AXES,
   createLocalStorageStore,
+  isString,
+  isStringArray,
   parseStoredBoolean,
+  parseStoredByCrop,
   parseStoredPcAxes,
-  parseStoredStringArray,
 } from "@/lib/local-storage-store"
 
 // Minimal browser stand-in: a Map-backed localStorage plus storage-event listeners.
@@ -33,7 +35,8 @@ afterAll(() => {
   delete (globalThis as { window?: unknown }).window
 })
 
-const listStore = () => createLocalStorageStore("list", parseStoredStringArray, JSON.stringify)
+const parseList = (raw: string | null) => (raw ? (JSON.parse(raw) as string[]) : [])
+const listStore = () => createLocalStorageStore("list", parseList, JSON.stringify)
 
 test("parseStoredBoolean accepts only 'true'/'false'", () => {
   expect(parseStoredBoolean("true", false)).toBe(true)
@@ -42,12 +45,12 @@ test("parseStoredBoolean accepts only 'true'/'false'", () => {
   expect(parseStoredBoolean("yes", false)).toBe(false)
 })
 
-test("parseStoredStringArray falls back to [] for corrupted or wrong-shaped data", () => {
-  expect(parseStoredStringArray('["a","b"]')).toEqual(["a", "b"])
-  expect(parseStoredStringArray(null)).toEqual([])
-  expect(parseStoredStringArray("{not json")).toEqual([])
-  expect(parseStoredStringArray("[1,2]")).toEqual([])
-  expect(parseStoredStringArray('{"a":1}')).toEqual([])
+test("parseStoredByCrop drops invalid entries and falls back to {} for corrupted data", () => {
+  expect(parseStoredByCrop('{"Wheat":["a"],"Barley":[1],"Lentil":"b"}', isStringArray)).toEqual({ Wheat: ["a"] })
+  expect(parseStoredByCrop('{"Wheat":"a, b"}', isString)).toEqual({ Wheat: "a, b" })
+  expect(parseStoredByCrop(null, isString)).toEqual({})
+  expect(parseStoredByCrop("{not json", isString)).toEqual({})
+  expect(parseStoredByCrop('["a"]', isString)).toEqual({})
 })
 
 test("parseStoredPcAxes falls back to defaults per field", () => {

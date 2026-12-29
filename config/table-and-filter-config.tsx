@@ -13,6 +13,7 @@
  *    exact API field name. Provide an `id`, `header`, and `meta.filter` config
  *    (label + lucide icon). For nested fields also set `accessorFn` (see the
  *    "Country of Origin" / "Taxonomy" entries as templates).
+ * 4. Add the column's content width to `config/column-widths.ts`.
  */
 
 import type { CellContext, ColumnDef, HeaderContext, RowData } from "@tanstack/react-table"
@@ -134,16 +135,17 @@ const renderActiveColumnHeader = (accessorKey: string, title: string) =>
 /**
  * Cell prefixed with a colour dot when this column is highlighted (active
  * group-by or filtered) — colour matches the group's palette assignment.
- * `min-w-0 break-words` keeps long values (e.g. accession names) wrapping
- * inside the fixed-width cell instead of overflowing.
+ * Values wrap onto a second line and are cut after that. `min-h-10` is two lines,
+ * so every row is the same height. Hovering shows the full value.
  */
 const renderActiveColumnCell = (accessorKey: string) =>
     function ActiveColumnCell({ row, table, getValue }: CellContext<PCAPassportData, unknown>) {
         const color = getColumnDotColor(table, accessorKey, row.original.genotypeID)
+        const value = getValue() as string
         return (
-            <span className="flex min-w-0 items-center gap-2">
+            <span className="flex min-h-10 min-w-0 items-center gap-2">
                 {color && <GroupColorDot color={color} />}
-                <span className="min-w-0 break-words">{getValue() as string}</span>
+                <span className="line-clamp-2 min-w-0 break-words" title={value}>{value}</span>
             </span>
         )
     }
@@ -302,7 +304,7 @@ export const columns: FilterableColumnDef[] = [
             <SourceLink
                 destination="Accession DOI"
                 href={"https://doi.org/" +getValue() as string}
-                className="font-bold underline-offset-4 hover:underline"
+                className="whitespace-nowrap font-bold underline-offset-4 hover:underline"
             >
               {getValue() as string}
             </SourceLink>
