@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
 import { DataGrid, DataGridContainer } from '@/components/reui/data-grid/data-grid';
 import { DataGridPagination } from '@/components/reui/data-grid/data-grid-pagination';
 import { DataGridTable } from '@/components/reui/data-grid/data-grid-table';
@@ -21,7 +22,8 @@ import { useFilterGroupBy } from '@/hooks/use-filter-group-by';
 import { useTableFilters } from '@/hooks/use-table-filters';
 import { PcaTableToolbar } from '@/components/data-explorer/pca-table-toolbar';
 import { useCustomList } from '@/context/custom-list-context';
-import { CUSTOM_LIST_FILTER_KEY } from '@/config/search-params';
+import { CUSTOM_LIST_FILTER_KEY, serializeSearchParams } from '@/config/search-params';
+import { usePcaData } from '@/context/pca-data-context';
 import { usePreferences } from '@/context/preferences-context';
 import { buildGroupedEntries, buildRowColorMap, TEXT_FILTER_GROUP_BY } from '@/lib/dataProcessing';
 import { getColumnWidths } from '@/lib/column-widths';
@@ -57,12 +59,14 @@ export function PcaTable({
   const [columnOrder, setColumnOrder] = useState<string[]>(columns.map((column) => column.id as string));
   const [sorting, setSorting] = useState<SortingState>([{ id: 'Genotype ID', desc: false }]);
   const [tableData, setTableData] = useState<PCAPassportData[]>([])
+  const router = useRouter();
+  const { file, subset } = usePcaData();
   const { customList } = useCustomList();
   const { palette } = usePreferences();
 
   // Inject a "Custom List" filter option that is powered by the user's
-  // current custom list. It filters rows by `genotypeID` and is disabled
-  // (greyed out in the add-filter menu) whenever the list is empty.
+  // current custom list. It filters rows by `genotypeID`. While the list is
+  // empty, picking it opens the custom list page to add one instead.
   const fieldsWithCustomList = useMemo<FilterFieldConfig[]>(() => {
     const customListField: FilterFieldConfig = {
       key: CUSTOM_LIST_FILTER_KEY,
@@ -75,14 +79,17 @@ export function PcaTable({
         { value: "is_any_of", label: "is any of" },
         { value: "is_not_any_of", label: "is not any of" },
       ],
-      disabled: customList.length === 0,
       options: customList.map((id) => ({ value: id, label: id })),
       defaultValues: customList,
       searchable: true,
       className: "w-56",
+      ...(customList.length === 0 && {
+        hint: "Add a list",
+        onSelect: () => router.push(serializeSearchParams("/custom-list", { file, subset, groupBy })),
+      }),
     };
     return [...fields, customListField];
-  }, [customList]);
+  }, [customList, router, file, subset, groupBy]);
 
   const { filters, appliedFilters, filteredData, handleFiltersChange, clearFilters } =
   useTableFilters<PCAPassportData>({

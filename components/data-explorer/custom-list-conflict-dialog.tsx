@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import { useQueryState } from 'nuqs';
+import { useQueryStates } from 'nuqs';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -13,19 +13,31 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { useCustomList } from '@/context/custom-list-context';
-import { CUSTOM_LIST_FILTER_KEY, searchParams } from '@/config/search-params';
+import { APPLY_CUSTOM_LIST_KEY, CUSTOM_LIST_FILTER_KEY, searchParams } from '@/config/search-params';
 
 // Reconciles a `?customList=` filter in the URL with the stored custom list,
 // once the plot data has loaded. A URL list with IDs outside the stored list
 // prompts the user to replace or keep their stored list.
 export function CustomListConflictDialog({ isPlotReady }: { isPlotReady: boolean }) {
   const { customList, setCustomList, isHydrated } = useCustomList();
-  const [urlCustomList, setUrlCustomList] = useQueryState(
-    CUSTOM_LIST_FILTER_KEY,
-    searchParams[CUSTOM_LIST_FILTER_KEY],
-  );
+  const [{ customList: urlCustomList, applyCustomList }, setUrlState] = useQueryStates({
+    [CUSTOM_LIST_FILTER_KEY]: searchParams[CUSTOM_LIST_FILTER_KEY],
+    [APPLY_CUSTOM_LIST_KEY]: searchParams[APPLY_CUSTOM_LIST_KEY],
+  });
   const isReady = isHydrated && isPlotReady;
   const incomingList = urlCustomList ?? [];
+
+  // Arriving from the custom list page: swap the flag for the stored list's filter.
+  useEffect(() => {
+    if (!isHydrated || !applyCustomList) return;
+    setUrlState(
+      {
+        [APPLY_CUSTOM_LIST_KEY]: null,
+        ...(customList.length > 0 && { [CUSTOM_LIST_FILTER_KEY]: customList }),
+      },
+      { history: 'replace' },
+    );
+  }, [isHydrated, applyCustomList, customList, setUrlState]);
 
   // An empty stored list has nothing to conflict with, so adopt the URL list.
   useEffect(() => {
@@ -45,7 +57,7 @@ export function CustomListConflictDialog({ isPlotReady }: { isPlotReady: boolean
 
   // Point the URL filter at the stored list so the plot matches it.
   const keepStored = () => {
-    setUrlCustomList(customList, { history: 'replace' });
+    setUrlState({ [CUSTOM_LIST_FILTER_KEY]: customList }, { history: 'replace' });
   };
 
   return (
