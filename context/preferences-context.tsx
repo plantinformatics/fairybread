@@ -18,7 +18,6 @@
 import { createContext, useContext } from 'react';
 import { chartColourPalettes } from '@/config/chart-config';
 import {
-  DEFAULT_PC_AXES,
   createLocalStorageStore,
   parseStoredBoolean,
   parseStoredPcAxes,
@@ -40,11 +39,6 @@ const paletteStore = createLocalStorageStore<string>(
   (raw) => (raw && chartColourPalettes.has(raw) ? raw : DEFAULT_PALETTE),
   String,
 );
-const advancedPlotSettingsStore = createLocalStorageStore(
-  'pca-plot-advanced-settings',
-  (raw) => parseStoredBoolean(raw, false),
-  String,
-);
 const resizablePlotStore = createLocalStorageStore(
   'pca-plot-resizable',
   (raw) => parseStoredBoolean(raw, false),
@@ -61,8 +55,6 @@ const setPalette = (palette: string) => {
   if (chartColourPalettes.has(palette)) paletteStore.set(palette);
 };
 
-// Functional updates read the stored (not effective) axes, so editing one axis
-// keeps the user's other stored choices.
 const setPcAxes = (update: PcAxes | ((prev: PcAxes) => PcAxes)) => {
   pcAxesStore.set(typeof update === 'function' ? update(pcAxesStore.getSnapshot()) : update);
 };
@@ -80,22 +72,14 @@ interface PreferencesContextValue {
   palette: string;
   /** Update the palette. Persists to localStorage; unknown palette names are ignored. */
   setPalette: (palette: string) => void;
-  /** Whether advanced plot settings (PC axis pickers, 3D PCA) are enabled. */
-  advancedPlotSettings: boolean;
-  setAdvancedPlotSettings: (enabled: boolean) => void;
-  /**
-   * When `advancedPlotSettings` is false this is always the default
-   * (`PC1`/`PC2`, 2D) regardless of what the user previously chose — their
-   * stored selection is preserved and reappears when advanced is re-enabled.
-   */
   pcAxes: PcAxes;
   setPcAxes: (
     update: PcAxes | ((prev: PcAxes) => PcAxes),
   ) => void;
-  /** Whether the plot shows a drag handle to resize its height. Off unless advanced is on. */
+  /** Whether the plot shows a drag handle to resize its height. */
   resizablePlot: boolean;
   setResizablePlot: (enabled: boolean) => void;
-  /** Whether the plot axes are locked to equal units (1:1). Off unless advanced is on. */
+  /** Whether the plot axes are locked to equal units (1:1). */
   squarePlot: boolean;
   setSquarePlot: (enabled: boolean) => void;
   /**
@@ -132,16 +116,10 @@ const PreferencesContext = createContext<PreferencesContextValue | undefined>(un
  */
 export function PreferencesProvider({ children }: { children: React.ReactNode }) {
   const palette = useLocalStorageStore(paletteStore);
-  const advancedPlotSettings = useLocalStorageStore(advancedPlotSettingsStore);
   const pcAxes = useLocalStorageStore(pcAxesStore);
   const resizablePlot = useLocalStorageStore(resizablePlotStore);
   const squarePlot = useLocalStorageStore(squarePlotStore);
   const isHydrated = useIsHydrated();
-
-  // Effective values: fall back to defaults when advanced settings are off so
-  // the plot renders the standard PC1/PC2 2D view at a fixed size. Stored
-  // choices are kept and reappear when advanced is re-enabled.
-  const effectivePcAxes: PcAxes = advancedPlotSettings ? pcAxes : DEFAULT_PC_AXES;
 
   // --- Provide value to the tree ------------------------------------------
   return (
@@ -149,13 +127,11 @@ export function PreferencesProvider({ children }: { children: React.ReactNode })
       value={{
         palette,
         setPalette,
-        advancedPlotSettings,
-        setAdvancedPlotSettings: advancedPlotSettingsStore.set,
-        pcAxes: effectivePcAxes, // grabs calcuated value above
+        pcAxes,
         setPcAxes,
-        resizablePlot: advancedPlotSettings && resizablePlot,
+        resizablePlot,
         setResizablePlot: resizablePlotStore.set,
-        squarePlot: advancedPlotSettings && squarePlot,
+        squarePlot,
         setSquarePlot: squarePlotStore.set,
         isHydrated,
       }}

@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Geist, Geist_Mono, Inter } from "next/font/google";
 import { cookies } from "next/headers";
-import { SidebarProvider, SidebarTrigger, SidebarInset } from "@/components/ui/sidebar"
+import { SidebarProvider, SidebarInset } from "@/components/ui/sidebar"
 import { AppSidebar } from "@/components/app-sidebar"
+import SidebarToggle from "@/components/sidebar-toggle"
 import ThemeToggle from "@/components/theme-toggle"
 import { ThemeProvider } from "@/context/theme-context"
 import { NuqsAdapter } from 'nuqs/adapters/next/app'
@@ -46,7 +47,7 @@ function AppFrame({
       <AppSidebar />
       <SidebarInset className="min-w-0 overflow-x-hidden pr-3 pl-2"> {/* right is larger to account for the scroll */}
         <div className="pt-2 pb-2 z-50 flex items-center gap-2">
-          <SidebarTrigger className="h-8 w-8" />
+          <SidebarToggle />
           <BreadCrumbNav />
           <div className="ml-auto">
             <ThemeToggle />
@@ -63,11 +64,12 @@ async function AppFrameWithCookie({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  let defaultOpen = true;
+  // Closed unless the user has opened it before.
+  let defaultOpen = false;
 
   try {
     const cookieStore = await cookies();
-    defaultOpen = cookieStore.get("sidebar_state")?.value !== "false";
+    defaultOpen = cookieStore.get("sidebar_state")?.value === "true";
   } catch (error) {
     // Root layout must stay renderable; fall back if cookie access fails.
     console.error("Failed to read sidebar_state cookie in root layout", error);

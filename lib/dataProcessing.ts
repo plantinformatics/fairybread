@@ -5,6 +5,14 @@ import { chartColourPalettes } from '@/config/chart-config';
 
 export type GroupedEntry = [string, PCAPassportData[]];
 
+/** Group-by value that splits points by whether they match the table filters. */
+export const TEXT_FILTER_GROUP_BY = "textFilter";
+const MATCH_GROUP = "Match";
+const NOT_MATCH_GROUP = "Not Match";
+// Fixed rather than from the palette, so matches stand out in every palette and in both themes.
+const MATCH_COLOR = "#F97316";
+const NOT_MATCH_COLOR = "#9CA3AF";
+
 /** Reads a passport field by its (dynamic) column id, e.g. the active group-by. */
 function fieldValue(p: PCAPassportData, field: string): unknown {
   return (p as Record<string, unknown>)[field];
@@ -42,15 +50,43 @@ export function buildGroupedEntries(
   matchedGenotypeIDs: string[] = [],
   numberOfEntries: number = 15,
 ): GroupedEntry[] {
-  if (groupingValue === "textFilter") {
+  if (groupingValue === TEXT_FILTER_GROUP_BY) {
     const matchedSet = new Set(matchedGenotypeIDs);
     const groupedData = Object.groupBy(
       rawData,
-      (item) => (matchedSet.has(item.genotypeID) ? "Match" : "Not Match"),
+      (item) => (matchedSet.has(item.genotypeID) ? MATCH_GROUP : NOT_MATCH_GROUP),
     );
     return toEntries(groupedData);
   }
   return extractSortAndFilter(rawData, groupingValue, numberOfEntries);
+}
+
+/**
+ * Moves rows missing from `matchedGenotypeIDs` out of their groups and into one trailing "Not Match"
+ * group. Groups left empty are kept, so every group's position (and colour) stays the same.
+ */
+export function separateUnmatched(
+  groupedEntries: GroupedEntry[],
+  matchedGenotypeIDs: string[],
+): GroupedEntry[] {
+  const matchedSet = new Set(matchedGenotypeIDs);
+  const unmatched: PCAPassportData[] = [];
+  const matched = groupedEntries.map(([key, items]): GroupedEntry => [
+    key,
+    items.filter((item) => {
+      const isMatch = matchedSet.has(item.genotypeID);
+      if (!isMatch) unmatched.push(item);
+      return isMatch;
+    }),
+  ]);
+  return [...matched, [NOT_MATCH_GROUP, unmatched]];
+}
+
+/** Match and Not Match have fixed colours. Other groups take palette colours by position. */
+function groupColor(key: string, index: number, colors: string[]): string | undefined {
+  if (key === MATCH_GROUP) return MATCH_COLOR;
+  if (key === NOT_MATCH_GROUP) return NOT_MATCH_COLOR;
+  return colors[index % colors.length];
 }
 
 /**
@@ -64,15 +100,10 @@ export function buildRowColorMap(
 ): Map<string, string> {
   const colors = chartColourPalettes.get(palette) || [];
   const colorMap = new Map<string, string>();
-  if (!colors.length) return colorMap;
 
-  // Mirrors the "Selected" group ordering used when building plot traces.
-  const entries = [...groupedEntries].sort(
-    ([a], [b]) => Number(a === "Selected") - Number(b === "Selected"),
-  );
-
-  entries.forEach(([, items], index) => {
-    const color = colors[index % colors.length];
+  groupedEntries.forEach(([key, items], index) => {
+    const color = groupColor(key, index, colors);
+    if (!color) return;
     for (const item of items) {
       colorMap.set(item.genotypeID, color);
     }
@@ -81,34 +112,52 @@ export function buildRowColorMap(
   return colorMap;
 }
 
+/** Plotly puts trace uids in CSS selectors, so anything but letters and digits is replaced by its character code. */
+function traceUid(groupBy: string, key: string): string {
+  return `${groupBy}:${key}`.replace(/[^a-zA-Z0-9]/g, (char) => `_${char.charCodeAt(0)}_`);
+}
+
 export function createPlotData(
   groupedData: GroupedEntry[],
-  groupingValue: string,
-  pcAxes: PcAxes,
+  { groupBy, groupByLabel, pcAxes, palette }: {
+    groupBy: string;
+    /** Readable name of the group-by column, shown when hovering a point. */
+    groupByLabel: string;
+    pcAxes: PcAxes;
+    palette: string;
+  },
 ): Partial<PlotData>[] {
     const { x: pcx, y: pcy, z: pcz } = pcAxes;
-    // This is the only way to ensure that the Selected group is drawn on the top
+    const colors = chartColourPalettes.get(palette) || [];
+    // Traces are drawn in array order, so Not Match goes first to stay behind everything else.
     // Z order manipulation is only supported in scatter not scattergl type
     // See https://github.com/plotly/plotly.js/pull/6918
-    const entries = [...groupedData].sort(
-      ([a], [b]) => Number(a === "Match") - Number(b === "Selected")
-    )
-    return entries.map(([key, value]) => {
+    const traces = groupedData
+      .map(([key, value], index) => ({ key, value, color: groupColor(key, index, colors) }))
+      .filter(({ value }) => value.length > 0)
+      .sort((a, b) => Number(b.key === NOT_MATCH_GROUP) - Number(a.key === NOT_MATCH_GROUP));
+
+    return traces.map(({ key, value, color }) => {
+      const isNotMatch = key === NOT_MATCH_GROUP;
       return {
+        // Lets Plotly keep hidden legend groups and selected points with the right group when others come or go.
+        uid: traceUid(groupBy, key),
         x: value.map((p) => p.pca[pcx]),
         y: value.map((p) => p.pca[pcy]),
         ...(pcz && { z: value.map((p) => p.pca[pcz]) }),
         text: value.map((p) => p.pca.IID),
         customdata: value.map((p) => [
           p.accessionName,
-          String(fieldValue(p, groupingValue) ?? "N/A"),
+          String(fieldValue(p, groupBy) ?? "N/A"),
           p.otherGenotypeIDs ? `<b>Also genotyped as:</b> ${p.otherGenotypeIDs.join(", ")}<br>` : "",
         ]),
         name: (key.length < 20 ? key : key.substring(0, 17) + "...") + " (" + value.length + ")",
-        opacity: key === "Match" ? 0.8 : 0.5,
+        opacity: key === MATCH_GROUP ? 0.8 : isNotMatch ? 0.3 : 0.5,
+        // Drawn first but listed last in the legend (Plotly's default rank is 1000).
+        legendrank: isNotMatch ? 1001 : 1000,
         mode: "markers" as const,
         type: pcz ? "scatter3d" as const : "scattergl" as const,
-        marker: pcz ? { size: 3 } : { size: 5 },
+        marker: { size: pcz ? 3 : 5, color },
         hovertemplate:
         "<u><b>%{text}</b></u><br>" +
         "<b>Accession Name:</b> %{customdata[0]}<br>" +
@@ -116,7 +165,7 @@ export function createPlotData(
         `<b>${pcx}:</b> %{x:.2f}<br>` +
         `<b>${pcy}:</b> %{y:.2f}<br>` +
         (pcz ? `<b>${pcz}:</b> %{z:.2f}<br>` : "") +
-        `<b>${groupingValue}:</b> %{customdata[1]}<br>` + // need to refactor this to reference the name, rather than what is used in the API call
+        (groupBy === TEXT_FILTER_GROUP_BY ? "" : `<b>${groupByLabel}:</b> %{customdata[1]}<br>`) +
         "<extra></extra>",
       }
     })

@@ -3,6 +3,9 @@ import { ALL_ACCESSIONS_SUBSET } from '@/config/pca-location-config';
 
 export const CUSTOM_LIST_FILTER_KEY = 'customList';
 
+/** URL key for filter operators that differ from the field's default, `?filterOps=region:not_contains`. */
+export const FILTER_OPERATORS_KEY = 'filterOps';
+
 /** Parser for every table filter field: the selected values, `?field=a,b`. */
 export const filterValuesParser = parseAsArrayOf(parseAsString);
 

@@ -34,7 +34,6 @@ export const chartLayout = {
     },
     dragmode: "lasso" as const,
     selectdirection: "any" as const,
-    colorway: "",
     modebar: {
       // vertical modebar button layout
       orientation: 'v' as const,
@@ -85,7 +84,6 @@ const chartThemeStyles = {
 
 export function buildChartLayout(
   isDarkMode: boolean,
-  palette: string,
   pcAxes: PcAxes,
   pve: number[] | null = null,
   // Lock axes to equal units (1 unit of PC x == 1 unit of PC y on screen).
@@ -115,7 +113,6 @@ export function buildChartLayout(
   return {
     ...baseLayout,
     autosize: true,
-    colorway: [...chartColourPalettes.get(palette) || []],
     plot_bgcolor: "rgba(0,0,0,0)",
     paper_bgcolor: "rgba(0,0,0,0)",
     font: {

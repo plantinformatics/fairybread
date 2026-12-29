@@ -1,8 +1,9 @@
 "use client"
 
 import Link from "next/link"
+import { usePathname } from "next/navigation"
 import { useQueryState } from "nuqs"
-import { Home, ListFilter, Settings } from "lucide-react"
+import { ChartScatter, ListFilter, Settings } from "lucide-react"
 
 import {
   Sidebar,
@@ -12,7 +13,9 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
+  SidebarRail,
 } from "@/components/ui/sidebar"
+import { TooltipProvider } from "@/components/ui/tooltip"
 import type { LucideIcon } from "lucide-react"
 import { usePcaData } from "@/context/pca-data-context"
 import { searchParams, serializeSearchParams } from "@/config/search-params"
@@ -31,7 +34,7 @@ const items: SidebarNavItem[] = [
   {
     title: "Data Explorer",
     url: "/data-explorer",
-    icon: Home,
+    icon: ChartScatter,
   },
   {
     title: "Custom List",
@@ -46,6 +49,7 @@ const items: SidebarNavItem[] = [
 ]
 
 export function AppSidebar() {
+  const pathname = usePathname()
   const { file, subset } = usePcaData()
   const [groupBy] = useQueryState("groupBy", searchParams.groupBy)
 
@@ -54,34 +58,43 @@ export function AppSidebar() {
       <SidebarContent>
         <SidebarGroup className="h-full">
           <SidebarGroupContent className="flex h-full flex-col">
-            <SidebarMenu>
-              {items.map((item) => {
-                // Default is to preserve shared params; set preserveParams: false
-                // on items (like Settings) that don't need them.
-                const href = item.preserveParams !== false
-                  ? serializeSearchParams(item.url, { file, subset, groupBy })
-                  : item.url
+            <TooltipProvider delay={150}>
+              <SidebarMenu>
+                {items.map((item) => {
+                  // Default is to preserve shared params; set preserveParams: false
+                  // on items (like Settings) that don't need them.
+                  const href = item.preserveParams !== false
+                    ? serializeSearchParams(item.url, { file, subset, groupBy })
+                    : item.url
 
-                return (
-                  <SidebarMenuItem key={item.title}>
-                    {item.inactive ? (
-                      <SidebarMenuButton disabled>
-                        <item.icon />
-                        <span>{item.title}</span>
-                      </SidebarMenuButton>
-                    ) : (
-                      <SidebarMenuButton render={<Link href={href} />}>
-                        <item.icon />
-                        <span>{item.title}</span>
-                      </SidebarMenuButton>
-                    )}
-                  </SidebarMenuItem>
-                )
-              })}
-            </SidebarMenu>
+                  const isActive = pathname === item.url
+
+                  return (
+                    <SidebarMenuItem key={item.title}>
+                      {item.inactive ? (
+                        <SidebarMenuButton disabled tooltip={item.title}>
+                          <item.icon />
+                          <span>{item.title}</span>
+                        </SidebarMenuButton>
+                      ) : (
+                        <SidebarMenuButton
+                          tooltip={item.title}
+                          isActive={isActive}
+                          render={<Link href={href} aria-current={isActive ? "page" : undefined} />}
+                        >
+                          <item.icon />
+                          <span>{item.title}</span>
+                        </SidebarMenuButton>
+                      )}
+                    </SidebarMenuItem>
+                  )
+                })}
+              </SidebarMenu>
+            </TooltipProvider>
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
+      <SidebarRail />
     </Sidebar>
   )
 }

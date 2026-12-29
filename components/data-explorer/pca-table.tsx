@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useMemo, useRef } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { DataGrid, DataGridContainer } from '@/components/reui/data-grid/data-grid';
 import { DataGridPagination } from '@/components/reui/data-grid/data-grid-pagination';
 import { DataGridTable } from '@/components/reui/data-grid/data-grid-table';
@@ -17,20 +17,24 @@ import {
 
 import { columns, fields, PCAPassportData } from '@/config/table-and-filter-config';
 import { useFilterAnalytics } from '@/hooks/use-filter-analytics';
+import { useFilterGroupBy } from '@/hooks/use-filter-group-by';
 import { useTableFilters } from '@/hooks/use-table-filters';
 import { PcaTableToolbar } from '@/components/data-explorer/pca-table-toolbar';
 import { useCustomList } from '@/context/custom-list-context';
 import { CUSTOM_LIST_FILTER_KEY } from '@/config/search-params';
 import { usePreferences } from '@/context/preferences-context';
-import { buildGroupedEntries, buildRowColorMap } from '@/lib/dataProcessing';
+import { buildGroupedEntries, buildRowColorMap, TEXT_FILTER_GROUP_BY } from '@/lib/dataProcessing';
+import { hasFilterInput } from '@/lib/filter-engine';
 import type { FilterFieldConfig } from '@/components/reui/filters';
 import { ListChecks } from 'lucide-react';
+
+/** The rows left in the table, by genotype ID, and whether a filter (not just a plot selection) narrowed them. */
+export type TableFiltered = { IID: string[]; hasActiveFilter: boolean };
 
 export function PcaTable({
   rawData,
   isLoading,
   chartSelection, 
-  tableFiltered, 
   setTableFiltered,
   groupBy,
   setGroupBy,
@@ -38,8 +42,7 @@ export function PcaTable({
   rawData: PCAPassportData[],
   isLoading: boolean;
   chartSelection: { IID: string[] };
-  tableFiltered: { IID: string[] };
-  setTableFiltered: React.Dispatch<React.SetStateAction<{ IID: string[] }>>;
+  setTableFiltered: React.Dispatch<React.SetStateAction<TableFiltered>>;
   groupBy: string;
   setGroupBy: (value: string) => void | Promise<unknown>;
 }) 
@@ -51,8 +54,6 @@ export function PcaTable({
   const [columnOrder, setColumnOrder] = useState<string[]>(columns.map((column) => column.id as string));
   const [sorting, setSorting] = useState<SortingState>([{ id: 'Genotype ID', desc: false }]);
   const [tableData, setTableData] = useState<PCAPassportData[]>([])
-  const previousGroupByRef = useRef<string>(groupBy === "textFilter" ? "textFilter" : groupBy);
-  const isAutoTextFilterGroupByRef = useRef<boolean>(false);
   const { customList } = useCustomList();
   const { palette } = usePreferences();
 
@@ -97,32 +98,26 @@ export function PcaTable({
   const activeFilterFields = useMemo(() => {
     const fields: string[] = [];
     for (const filter of appliedFilters) {
-      const hasValue = (filter.values ?? []).some((value) => String(value).trim() !== "");
-      if (!hasValue) continue;
+      if (!hasFilterInput(filter)) continue;
       fields.push(filter.field === CUSTOM_LIST_FILTER_KEY ? "genotypeID" : filter.field);
     }
     return fields;
   }, [appliedFilters]);
 
   // Per-column colour maps for the active group-by and any filtered columns.
-  // When filters force groupBy to "textFilter", filtered columns still get
+  // When groupBy is "textFilter", filtered columns still get
   // value-based colours (rather than Match/Not Match) so the table dots stay useful.
   const columnColorMaps = useMemo(() => {
     const maps = new Map<string, Map<string, string>>();
     const fieldsToColor = new Set<string>(activeFilterFields);
-    if (groupBy && groupBy !== "textFilter") {
+    if (groupBy && groupBy !== TEXT_FILTER_GROUP_BY) {
       fieldsToColor.add(groupBy);
     }
     for (const field of fieldsToColor) {
-      const groupedEntries = buildGroupedEntries(
-        rawData,
-        field,
-        field === groupBy ? tableFiltered.IID : [],
-      );
-      maps.set(field, buildRowColorMap(groupedEntries, palette));
+      maps.set(field, buildRowColorMap(buildGroupedEntries(rawData, field), palette));
     }
     return maps;
-  }, [activeFilterFields, groupBy, rawData, tableFiltered, palette]);
+  }, [activeFilterFields, groupBy, rawData, palette]);
 
   // Chart selection logic
   useEffect(() => {
@@ -134,37 +129,13 @@ export function PcaTable({
     setTableData(plotSelectedData);
   }, [chartSelection, rawData]);
 
-  // Auto-switch groupBy once applied filters settle (same debounce as the plot).
-  const hasTextFilterInput = useMemo(() => {
-    return appliedFilters.some((filter) =>
-      (filter.values ?? []).some((value) => String(value).trim() !== "")
-    );
-  }, [appliedFilters]);
-
-  useEffect(() => {
-    if (hasTextFilterInput) {
-      if (groupBy !== "textFilter") {
-        previousGroupByRef.current = groupBy;
-        isAutoTextFilterGroupByRef.current = true;
-        setGroupBy("textFilter");
-      }
-      return;
-    }
-
-    if (isAutoTextFilterGroupByRef.current && groupBy === "textFilter") {
-      isAutoTextFilterGroupByRef.current = false;
-      if (previousGroupByRef.current !== "textFilter") {
-        setGroupBy(previousGroupByRef.current);
-      }
-      return;
-    }
-  }, [groupBy, hasTextFilterInput, setGroupBy]);
+  const hasActiveFilter = activeFilterFields.length > 0;
+  useFilterGroupBy(hasActiveFilter, groupBy, setGroupBy);
 
   // Used to create the subset for pca-plot
   useEffect(() => {
-    const byGenotypeID = { IID: filteredData.map((p) => p.genotypeID)}
-    setTableFiltered(byGenotypeID)
-  }, [filteredData, setTableFiltered])
+    setTableFiltered({ IID: filteredData.map((p) => p.genotypeID), hasActiveFilter })
+  }, [filteredData, hasActiveFilter, setTableFiltered])
 
   const table = useReactTable({
     columns,
@@ -198,9 +169,9 @@ export function PcaTable({
         fields={fieldsWithCustomList}
         onFiltersChange={handleFiltersChange}
         onClearFilters={clearFilters}
-        groupBy={groupBy}
-        setGroupBy={setGroupBy}
         chartSelection={chartSelection}
+        shownCount={filteredData.length}
+        totalCount={isLoading ? 0 : rawData.length}
       />
       <DataGrid
         table={table}
