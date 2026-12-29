@@ -9,7 +9,6 @@ import { usePcaData } from '@/context/pca-data-context';
 
 import { PcaTable, type TableFiltered } from '@/components/data-explorer/pca-table';
 import { PcaPlot } from "@/components/data-explorer/pca-plot";
-import { PcaPlotToolbar } from "@/components/data-explorer/pca-plot-toolbar";
 import { DEFAULT_PLOT_HEIGHT, ResizablePlotPanel } from '@/components/data-explorer/resizable-plot-panel';
 import { CustomListConflictDialog } from '@/components/data-explorer/custom-list-conflict-dialog';
 import BottomFooter from '@/components/bottom-footer';
@@ -45,12 +44,6 @@ export default function Page() {
   return (
     // pl-2 is used to bring the plot and table in line with the start of the icon
     <div className="w-full min-w-0 pl-2"> 
-      <PcaPlotToolbar
-        groupBy={groupBy}
-        setGroupBy={setGroupBy}
-        selectedCount={chartSelection.IID.length}
-        onClearSelection={clearSelection}
-      />
       <PlotPanel resizable={resizablePlot}>
         <PcaPlot
         rawData={rawData}
@@ -72,6 +65,7 @@ export default function Page() {
       groupBy={groupBy}
       setGroupBy={setGroupBy}
       chartSelection={chartSelection}
+      onClearSelection={clearSelection}
       setTableFiltered={setTableFiltered} 
       />
       <BottomFooter></BottomFooter>
@@ -80,7 +74,7 @@ export default function Page() {
   );
 }
 
-/** Drag-to-resize panel when enabled in settings, otherwise a fixed default height. */
+/** Drag-to-resize panel when enabled in advanced settings, otherwise a fixed default height. */
 function PlotPanel({ resizable, children }: { resizable: boolean; children: React.ReactNode }) {
   if (resizable) return <ResizablePlotPanel>{children}</ResizablePlotPanel>;
   return <div className="w-full min-w-0" style={{ height: DEFAULT_PLOT_HEIGHT }}>{children}</div>;

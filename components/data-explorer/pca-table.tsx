@@ -35,6 +35,7 @@ export function PcaTable({
   rawData,
   isLoading,
   chartSelection, 
+  onClearSelection,
   setTableFiltered,
   groupBy,
   setGroupBy,
@@ -42,6 +43,7 @@ export function PcaTable({
   rawData: PCAPassportData[],
   isLoading: boolean;
   chartSelection: { IID: string[] };
+  onClearSelection: () => void;
   setTableFiltered: React.Dispatch<React.SetStateAction<TableFiltered>>;
   groupBy: string;
   setGroupBy: (value: string) => void | Promise<unknown>;
@@ -169,7 +171,10 @@ export function PcaTable({
         fields={fieldsWithCustomList}
         onFiltersChange={handleFiltersChange}
         onClearFilters={clearFilters}
+        groupBy={groupBy}
+        setGroupBy={setGroupBy}
         chartSelection={chartSelection}
+        onClearSelection={onClearSelection}
         shownCount={filteredData.length}
         totalCount={isLoading ? 0 : rawData.length}
       />

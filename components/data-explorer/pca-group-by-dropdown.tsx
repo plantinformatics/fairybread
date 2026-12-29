@@ -31,9 +31,9 @@ export function PcaGroupByDropdown({
           </Button>
         }
       />
-      <DropdownMenuContent align="start">
+      <DropdownMenuContent align="end">
         <DropdownMenuGroup>
-          <DropdownMenuLabel className="font-medium">Group plot by</DropdownMenuLabel>
+          <DropdownMenuLabel className="font-medium">Group graph by</DropdownMenuLabel>
           <DropdownMenuRadioGroup value={groupBy} onValueChange={(value: string) => void setGroupBy(value)}>
             {groupByOptions.map((option) => (
               <DropdownMenuRadioItem key={option.value} value={option.value}>

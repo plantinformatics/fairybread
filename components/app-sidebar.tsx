@@ -1,7 +1,8 @@
 "use client"
 
+import Image from "next/image"
 import Link from "next/link"
-import { usePathname } from "next/navigation"
+import { usePathname, useSearchParams } from "next/navigation"
 import { useQueryState } from "nuqs"
 import { ChartScatter, ListFilter, Settings } from "lucide-react"
 
@@ -10,6 +11,7 @@ import {
   SidebarContent,
   SidebarGroup,
   SidebarGroupContent,
+  SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
@@ -50,11 +52,21 @@ const items: SidebarNavItem[] = [
 
 export function AppSidebar() {
   const pathname = usePathname()
+  const currentParams = useSearchParams()
   const { file, subset } = usePcaData()
   const [groupBy] = useQueryState("groupBy", searchParams.groupBy)
 
   return (
     <Sidebar variant="sidebar" collapsible='icon'>
+      <SidebarHeader>
+        <Link
+          href={serializeSearchParams(`/data-explorer?${currentParams}`, {})}
+          className="flex items-center gap-2 overflow-hidden rounded-md px-0.5 font-semibold tracking-tight"
+        >
+          <Image src="/icon.svg" alt="" width={28} height={28} className="size-7 shrink-0" unoptimized />
+          <span className="truncate group-data-[collapsible=icon]:sr-only">FairyBread</span>
+        </Link>
+      </SidebarHeader>
       <SidebarContent>
         <SidebarGroup className="h-full">
           <SidebarGroupContent className="flex h-full flex-col">
