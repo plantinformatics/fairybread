@@ -1,8 +1,8 @@
-# Fairybread - Web based PCA Viewer
+# FairyBread - Web based PCA Viewer
 
-## Introduction to Fairybread
+## Introduction to FairyBread
 
-Fairybread is an open source web app for exploring Principal Component Analysis (PCA) data for crop germplasm collections. It combines PCA coordinate files with passport metadata sourced from [Genesys](https://www.genesys-pgr.org/) via the [Genolink API](https://genolink.plantinformatics.io/) so researchers can inspect diversity patterns in both a chart and a table.
+FairyBread is an open source web app for exploring Principal Component Analysis (PCA) data for crop germplasm collections. It combines PCA coordinate files with passport metadata sourced from [Genesys](https://www.genesys-pgr.org/) via the [Genolink API](https://genolink.plantinformatics.io/) so researchers can inspect diversity patterns in both a chart and a table.
 
 Use the online version with pre-loaded datasets at [fairybread.plantinformatics.io](https://fairybread.plantinformatics.io).
 
@@ -27,7 +27,7 @@ Use the online version with pre-loaded datasets at [fairybread.plantinformatics.
 
 ## Data Sources
 
-Fairybread currently supports the crops below. PCA coordinates for each crop are derived from the corresponding public dataset (Harvard Dataverse DOI); passport metadata comes from Genesys via Genolink as described above.
+FairyBread currently supports the crops below. PCA coordinates for each crop are derived from the corresponding public dataset (Harvard Dataverse DOI); passport metadata comes from Genesys via Genolink as described above.
 
 | Crop | Dataset | Public dataset (DOI) |
 |------|---------|------------------------|
@@ -203,7 +203,7 @@ Each crop can have any number of subsets — e.g. a filtered/regional cut of the
 
 ### Adding a new passport field from the Genolink / Genesys API
 
-Edit `config/table-and-filter-config.tsx`: extend the `PCAPassportData` type and add a column entry whose `accessorKey` matches the API field name (dot notation for nested fields, e.g. `countryOfOrigin.name`). The `accessorKey`s are automatically forwarded to Genolink as the `select` param, rendered in the table, and exposed as filters. See the comment at the top of that file for a step-by-step.
+Edit `config/table-and-filter-config.tsx`: extend the `PCAPassportData` type and add a column entry whose `accessorKey` matches the API field name (dot notation for nested fields, e.g. `countryOfOrigin.name`). The `accessorKey`s are automatically forwarded to Genolink as the `select` param, rendered in the table, and exposed as filters. Then add the column's content width to `config/column-widths.ts`. See the comment at the top of that file for a step-by-step.
 
 ## Acknowledgements
 FairyBread is funded by the Australian Grains Genebank (AGG) Strategic Partnership, a $30M joint investment between the Victorian State Government and the Grains Research and Development Corporation (GRDC) that aims to unlock the genetic potential of plant genetic resources for the benefit of Australian grain growers.

@@ -10,7 +10,7 @@ export default function BottomFooter() {
         </p>
         <p className="text-sm text-muted-foreground">Passport data sourced from <a href="https://www.genesys-pgr.org/" target="_blank" rel="noopener noreferrer" className="font-bold">Genesys-PGR</a> via <a href="https://genolink.plantinformatics.io/" target="_blank" rel="noopener noreferrer">Genolink</a>. Use of this service 
           means you agree to the Genesys-PGR <a href="https://www.genesys-pgr.org/content/legal/terms" target="_blank" rel="noopener noreferrer" className="font-bold">Terms and Conditions</a> and 
-          acknowledge Genesys-PGR as the original source when using passport data via Fairybread.
+          acknowledge Genesys-PGR as the original source when using passport data via FairyBread.
         </p>
       </div>
       <img src="/agvic_grdc.svg" alt="" className="w-2/5"/>
