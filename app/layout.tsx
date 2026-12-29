@@ -45,7 +45,7 @@ function AppFrame({
   return (
     <SidebarProvider defaultOpen={defaultOpen}>
       <AppSidebar />
-      <SidebarInset className="min-w-0 overflow-x-hidden pr-3 pl-2"> {/* right is larger to account for the scroll */}
+      <SidebarInset className="min-w-0 overflow-x-clip pr-3 pl-2"> {/* right is larger to account for the scroll. `clip`, as `hidden` stops `sticky` working */}
         <div className="py-3 z-50 flex items-center gap-2">
           <SidebarToggle />
           <BreadCrumbNav />

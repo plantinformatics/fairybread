@@ -14,6 +14,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Badge } from "@/components/reui/badge";
+import { SettingRow, SettingsSection } from "@/components/settings/settings-section";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PCAFileInfo, getSubsetNames } from "@/config/pca-location-config";
@@ -21,7 +23,7 @@ import { PCAFileInfo, getSubsetNames } from "@/config/pca-location-config";
 const ALL = '__all__';
 const CROPS = Array.from(PCAFileInfo.keys());
 
-/** Settings card that expires the server's cached data for a crop/subset so the latest is fetched. */
+/** Settings section that expires the server's cached data for a crop/subset so the latest is fetched. */
 export function RefreshDataCache() {
   const [crop, setCrop] = useState<string>(ALL);
   const [subset, setSubset] = useState<string>(ALL);
@@ -66,70 +68,70 @@ export function RefreshDataCache() {
   };
 
   return (
-    <div className="mt-6 rounded-xl border p-5">
-      <label className="block text-sm font-medium">Refresh data</label>
-      <p className="mt-1 text-sm text-muted-foreground">
-        Data is cached for up to a day. Refresh it after Genolink passport data or the PCA files
-        change so everyone sees the latest version.
-      </p>
+    <SettingsSection title="Shared data" badge={<Badge variant="warning-light">Affects everyone</Badge>}>
+      <SettingRow
+        label="Refresh data"
+        description="Data is cached for up to a day. Refresh it after Genolink passport data or the PCA files change so everyone sees the latest version."
+      >
+        <div className="grid grid-cols-[1fr_1fr_auto] items-end gap-4">
+          <div>
+            <label htmlFor="refresh-crop" className="mb-2 block text-sm font-medium">Crop</label>
+            <Select value={crop} onValueChange={handleCropChange}>
+              <SelectTrigger id="refresh-crop" className="w-full" size="sm">
+                <SelectValue>{(value: string) => (value === ALL ? 'All crops' : value)}</SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>All crops</SelectItem>
+                {CROPS.map((name) => (
+                  <SelectItem key={name} value={name}>
+                    {name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
 
-      <div className="mt-4 grid gap-4 sm:grid-cols-2">
-        <div>
-          <label className="mb-2 block text-sm font-medium">Crop</label>
-          <Select value={crop} onValueChange={handleCropChange}>
-            <SelectTrigger className="w-full" size="sm">
-              <SelectValue>{(value: string) => (value === ALL ? 'All crops' : value)}</SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={ALL}>All crops</SelectItem>
-              {CROPS.map((name) => (
-                <SelectItem key={name} value={name}>
-                  {name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <div>
+            <label htmlFor="refresh-subset" className="mb-2 block text-sm font-medium">Subset</label>
+            <Select value={subset} onValueChange={(value) => value && setSubset(value)} disabled={crop === ALL}>
+              <SelectTrigger id="refresh-subset" className="w-full" size="sm">
+                <SelectValue>{(value: string) => (value === ALL ? 'All subsets' : value)}</SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALL}>All subsets</SelectItem>
+                {subsets.map((name) => (
+                  <SelectItem key={name} value={name}>
+                    {name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <Button variant="destructive" size="sm" onClick={() => setOpen(true)}>
+            Refresh data
+          </Button>
         </div>
 
-        <div>
-          <label className="mb-2 block text-sm font-medium">Subset</label>
-          <Select value={subset} onValueChange={(value) => value && setSubset(value)} disabled={crop === ALL}>
-            <SelectTrigger className="w-full" size="sm">
-              <SelectValue>{(value: string) => (value === ALL ? 'All subsets' : value)}</SelectValue>
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={ALL}>All subsets</SelectItem>
-              {subsets.map((name) => (
-                <SelectItem key={name} value={name}>
-                  {name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-      </div>
-
-      <AlertDialog open={open} onOpenChange={setOpen}>
-        <Button className="mt-4" variant="destructive" size="sm" onClick={() => setOpen(true)}>
-          Refresh data
-        </Button>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Refresh data for {scopeLabel}?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This clears the cached data for everyone using the app, not just you. The next load
-              of each affected dataset fetches everything again from Genolink and the PCA file
-              store, which can take a minute or more. Only do this when the source data has changed.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isPending}>Cancel</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" onClick={handleConfirm} disabled={isPending}>
-              {isPending ? 'Refreshing…' : 'Refresh data'}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </div>
+        <AlertDialog open={open} onOpenChange={setOpen}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Refresh data for {scopeLabel}?</AlertDialogTitle>
+              <AlertDialogDescription>
+                This clears the cached data for everyone using the app, not just you. The next load
+                of each affected dataset fetches everything again from Genolink and the PCA file
+                store, which can take a minute or more. Only do this when the source data has changed.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={isPending}>Cancel</AlertDialogCancel>
+              <AlertDialogAction variant="destructive" onClick={handleConfirm} disabled={isPending}>
+                {isPending ? 'Refreshing…' : 'Refresh data'}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </SettingRow>
+    </SettingsSection>
   );
 }
