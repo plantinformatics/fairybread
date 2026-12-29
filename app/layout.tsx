@@ -46,7 +46,7 @@ function AppFrame({
     <SidebarProvider defaultOpen={defaultOpen}>
       <AppSidebar />
       <SidebarInset className="min-w-0 overflow-x-hidden pr-3 pl-2"> {/* right is larger to account for the scroll */}
-        <div className="pt-2 pb-2 z-50 flex items-center gap-2">
+        <div className="py-3 z-50 flex items-center gap-2">
           <SidebarToggle />
           <BreadCrumbNav />
           <div className="ml-auto">

@@ -20,7 +20,7 @@ Use the online version with pre-loaded datasets at [fairybread.plantinformatics.
 
 ## Quick links
 
-- [Documentation](#introduction-to-fairybread) — full documentation site coming later
+- [Documentation](https://docs.plantinformatics.io/Fairybread/)
 - [Changelog / Releases](https://github.com/kennyAgricultureVic/fairybread/releases)
 - [Data sources](#data-sources)
 - [Installation (for development)](#installation-for-development)
