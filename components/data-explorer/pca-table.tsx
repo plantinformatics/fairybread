@@ -24,6 +24,7 @@ import { useCustomList } from '@/context/custom-list-context';
 import { CUSTOM_LIST_FILTER_KEY } from '@/config/search-params';
 import { usePreferences } from '@/context/preferences-context';
 import { buildGroupedEntries, buildRowColorMap, TEXT_FILTER_GROUP_BY } from '@/lib/dataProcessing';
+import { getColumnWidths } from '@/lib/column-widths';
 import { hasFilterInput } from '@/lib/filter-engine';
 import type { FilterFieldConfig } from '@/components/reui/filters';
 import { ListChecks } from 'lucide-react';
@@ -121,6 +122,11 @@ export function PcaTable({
     return maps;
   }, [activeFilterFields, groupBy, rawData, palette]);
 
+  const columnSizing = useMemo(() => {
+    const dottedColumns = columns.filter((column) => columnColorMaps.has(String(column.accessorKey)));
+    return getColumnWidths(dottedColumns.map((column) => String(column.id)));
+  }, [columnColorMaps]);
+
   // Chart selection logic
   useEffect(() => {
     const byGenotypeID = new Map(rawData.map((p) => [p.genotypeID, p]));
@@ -148,6 +154,7 @@ export function PcaTable({
       pagination,
       sorting,
       columnOrder,
+      columnSizing,
     },
     onColumnOrderChange: setColumnOrder,
     onPaginationChange: setPagination,

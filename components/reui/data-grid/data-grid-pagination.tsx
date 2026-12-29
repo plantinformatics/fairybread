@@ -61,11 +61,13 @@ function DataGridPagination(props: DataGridPaginationProps): React.JSX.Element {
   const pageCount = table.getPageCount()
 
   // Replace placeholders in paginationInfo
-  const paginationInfo = mergedProps?.info
+  const paginationInfo = recordCount === 0
+    ? "0 of 0"
+    : mergedProps?.info
     ? mergedProps.info
-        .replace("{from}", from.toString())
-        .replace("{to}", to.toString())
-        .replace("{count}", recordCount.toString())
+        .replace("{from}", from.toLocaleString("en-AU"))
+        .replace("{to}", to.toLocaleString("en-AU"))
+        .replace("{count}", recordCount.toLocaleString("en-AU"))
     : `${from} - ${to} of ${recordCount}`
 
   // Pagination limit logic
@@ -161,7 +163,7 @@ function DataGridPagination(props: DataGridPaginationProps): React.JSX.Element {
                 table.setPageSize(newPageSize)
               }}
             >
-              <SelectTrigger className="w-14" size="sm">
+              <SelectTrigger className="w-20" size="sm">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent side="top" className="min-w-18">

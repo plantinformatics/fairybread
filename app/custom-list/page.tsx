@@ -2,126 +2,72 @@
 
 import { useState } from 'react';
 import type { PCAPassportData } from '@/config/table-and-filter-config';
-import { PCAFileInfo, getDatasetInfo } from '@/config/pca-location-config';
 import { usePcaData } from '@/context/pca-data-context';
 import { DataLoadError } from '@/components/data-load-error';
 import { SourceLink } from '@/components/source-link';
-import DatasetCitations from '@/components/dataset-citations';
 import { Button } from '@/components/ui/button';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import {
   Loader2,
   ListChecks,
   X,
-  Sprout,
   ClipboardList,
   CheckCircle2,
   AlertCircle,
-  ArrowRight,
 } from 'lucide-react';
 import { parseInput, matchTerms } from '@/lib/customListParseMatch'
 import { useCustomList } from '@/context/custom-list-context';
-import { createLocalStorageStore, useLocalStorageStore } from '@/lib/local-storage-store';
 import { listMatch, trackEvent } from '@/lib/analytics';
-// The raw pasted text, kept across reloads so the user doesn't lose their input.
-const inputTextStore = createLocalStorageStore<string>(
-  'pca-custom-list-text',
-  (raw) => raw ?? '',
-  String,
-);
+
+type ParseResults = {
+  /** The dataset the terms were looked up in. */
+  dataset: string;
+  matched: PCAPassportData[];
+  unmatched: string[];
+};
 
 // ---------------------------------------------------------------------------
 // Page
 // ---------------------------------------------------------------------------
 
 export default function CustomListPage() {
-  const cropOptions = Array.from(PCAFileInfo.keys());
-
   // `file`, `rawData`, and `isLoading` all come from the shared context —
-  // no local fetch needed here. Changing `file` here will trigger a re-fetch
-  // in the provider and update all pages simultaneously.
-  const { file, setFile, subset, dataset, rawData, isLoading, hasLoadError } = usePcaData();
-  const { customList, setCustomList} = useCustomList();
+  // no local fetch needed here. The crop is picked in the top bar.
+  const { file, dataset, rawData, isLoading, hasLoadError } = usePcaData();
+  const { customList, setCustomList, inputText, setInputText } = useCustomList();
 
-  // matchedRows and unmatchedTerms are the parsed results; they are NOT
-  // persisted — they are derived on demand from inputText + rawData.
-  const inputText = useLocalStorageStore(inputTextStore);
-  const setInputText = inputTextStore.set;
-  const [matchedRows, setMatchedRows] = useState<PCAPassportData[]>([]);
-  const [unmatchedTerms, setUnmatchedTerms] = useState<string[]>([]);
-  // hasParsed gates the results section — we only show it after the first parse.
-  const [hasParsed, setHasParsed] = useState(false);
+  // Results are not persisted, and only shown for the dataset they were parsed against.
+  const [lastResults, setLastResults] = useState<ParseResults | null>(null);
+  const results = lastResults?.dataset === dataset ? lastResults : null;
 
-  // Called when the user clicks "Parse".
-  // parsedTerms is transient — derived here and not stored in state.
+  // Real IDs from the loaded dataset, since the format differs between crops.
+  const exampleIds = rawData.slice(0, 2).map((row) => `  ${row.genotypeID}`).join('\n');
+
   const handleParse = () => {
     const terms = parseInput(inputText);
     const {matched, unmatched} = matchTerms(terms, rawData);
     const genotypeIDList = matched.map(p => p.genotypeID);
     trackEvent('custom_list_parsed', { dataset, match: listMatch(matched.length, unmatched.length) });
     setCustomList(genotypeIDList)
-    setMatchedRows(matched)
-    setUnmatchedTerms(unmatched)
-    setHasParsed(true)
+    setLastResults({ dataset, matched, unmatched });
   };
 
   const handleReset = () => {
     setInputText("")
-    setMatchedRows([])
-    setUnmatchedTerms([])
-    setHasParsed(false)
+    setLastResults(null)
   };
 
   return (
     <div className="mr-auto w-full max-w-7xl px-6 py-8">
       <h1 className="text-2xl font-semibold tracking-tight">Custom Genotype List</h1>
       <p className="mt-2 text-sm text-muted-foreground">
-        Paste a list of genotype IDs to find their records within the selected
-        crop dataset. Accepts plain line-separated lists, CSV, or TSV (all
-        fields are used, no header expected).
+        Paste a list of genotype IDs to find their records within the dataset
+        selected in the top bar. Accepts plain line-separated lists, CSV, or TSV (all
+        fields are used, no header expected). Each crop keeps its own list.
       </p>
 
-      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[1fr_auto_20rem]">
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         {/* ── Main flow (left) ─────────────────────────────────────────────── */}
         <div className="space-y-4">
-      {/* ── Crop selector ──────────────────────────────────────────────────── */}
-      <section className="overflow-hidden rounded-xl border bg-card">
-        <header className="flex items-center justify-between gap-4 border-b bg-muted/30 px-5 py-3">
-          <div className="flex items-center gap-2">
-            <Sprout className="size-4 text-muted-foreground" />
-            <h2 className="text-sm font-semibold tracking-tight">Crop</h2>
-          </div>
-          <span className="inline-flex min-w-0 items-center gap-1 text-xs text-muted-foreground">
-            Dataset:
-            <DatasetCitations
-              citations={(file && getDatasetInfo(file, subset)?.citations) || []}
-              className="font-medium text-foreground underline-offset-4"
-            />
-          </span>
-        </header>
-
-        <div className="px-5 py-4">
-          <Select value={file ?? 'Wheat'} onValueChange={(val) => val !== null && setFile(val)}>
-            <SelectTrigger className="w-48" size="sm">
-              <SelectValue placeholder="Select crop" />
-            </SelectTrigger>
-            <SelectContent>
-              {cropOptions.map((crop) => (
-                <SelectItem key={crop} value={crop}>
-                  {crop}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-      </section>
-
       {/* ── Input area ─────────────────────────────────────────────────────── */}
       {/*
         The input is blocked while data is loading. This prevents the user from
@@ -152,7 +98,7 @@ export default function CustomListPage() {
                 className="w-full rounded-md border bg-background px-3 py-2 font-mono text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50"
                 rows={8}
                 placeholder={
-                  'Paste genotype IDs here\u2026\n\nOne per line, or CSV/TSV (all fields are used).\nExample:\n  WAWB0001\n  WAWB0002'
+                  `Paste genotype IDs here\u2026\n\nOne per line, or CSV/TSV (all fields are used).\nExample:\n${exampleIds}`
                 }
                 value={inputText}
                 onChange={(e) => setInputText(e.target.value)}
@@ -169,7 +115,7 @@ export default function CustomListPage() {
                   size="sm"
                   variant="outline"
                   onClick={handleReset}
-                  disabled={!inputText && !hasParsed}
+                  disabled={!inputText && !results}
                 >
                   Reset
                 </Button>
@@ -181,7 +127,7 @@ export default function CustomListPage() {
 
       {/* ── Results ────────────────────────────────────────────────────────── */}
       {/* Only rendered after the user has clicked Parse at least once */}
-      {hasParsed && (
+      {results && (
         <div className="space-y-6">
 
           {/* Matched rows */}
@@ -191,7 +137,7 @@ export default function CustomListPage() {
                 <CheckCircle2 className="size-4 text-emerald-600 dark:text-emerald-500" />
                 <h2 className="text-sm font-semibold tracking-tight">Matched</h2>
                 <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-xs font-medium tabular-nums text-emerald-700 dark:text-emerald-400">
-                  {matchedRows.length}
+                  {results.matched.length}
                 </span>
               </div>
               <span className="text-xs text-muted-foreground">
@@ -200,7 +146,7 @@ export default function CustomListPage() {
             </header>
 
             <div className="px-5 py-4">
-              {matchedRows.length === 0 ? (
+              {results.matched.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
                   No genotype IDs matched within the {file} dataset.
                 </p>
@@ -217,7 +163,7 @@ export default function CustomListPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {matchedRows.map((row) => (
+                      {results.matched.map((row) => (
                         <tr key={row.genotypeID} className="border-b last:border-0">
                           <td className="py-2 pr-4 font-medium">
                             {row.genotypeID || '—'}
@@ -265,14 +211,14 @@ export default function CustomListPage() {
           </section>
 
           {/* Unmatched terms — only shown when there is at least one */}
-          {unmatchedTerms.length > 0 && (
+          {results.unmatched.length > 0 && (
             <section className="overflow-hidden rounded-xl border bg-card">
               <header className="flex items-center justify-between gap-4 border-b bg-muted/30 px-5 py-3">
                 <div className="flex items-center gap-2">
                   <AlertCircle className="size-4 text-destructive" />
                   <h2 className="text-sm font-semibold tracking-tight">Unmatched</h2>
                   <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-medium tabular-nums text-destructive">
-                    {unmatchedTerms.length}
+                    {results.unmatched.length}
                   </span>
                 </div>
                 <span className="text-xs text-muted-foreground">
@@ -286,7 +232,7 @@ export default function CustomListPage() {
                   dataset. Check for typos or confirm the IDs exist in this crop.
                 </p>
                 <ul className="flex flex-wrap gap-1.5">
-                  {unmatchedTerms.map((term, i) => (
+                  {results.unmatched.map((term, i) => (
                     <li
                       key={i}
                       className="inline-flex items-center rounded-full border border-destructive/30 bg-destructive/5 px-2.5 py-1 font-mono text-xs text-destructive transition-colors"
@@ -300,16 +246,6 @@ export default function CustomListPage() {
           )}
         </div>
       )}
-        </div>
-
-        {/* ── Arrow divider (md+ only) ───────────────────────────────────── */}
-        <div
-          aria-hidden
-          className="hidden items-center justify-center lg:flex"
-        >
-          <div className="flex size-20 items-center justify-center rounded-full border bg-background text-muted-foreground">
-            <ArrowRight className="size-6" />
-          </div>
         </div>
 
         {/* ── Custom list (right aside) ─────────────────────────────────── */}
@@ -339,7 +275,7 @@ export default function CustomListPage() {
             <div className="max-h-[calc(100vh-8rem)] overflow-y-auto px-5 py-4">
               {customList.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
-                  No genotype IDs yet. Paste a list and click{' '}
+                  No {file} genotype IDs yet. Paste a list and click{' '}
                   <span className="font-medium text-foreground">Parse</span> to populate.
                 </p>
               ) : (

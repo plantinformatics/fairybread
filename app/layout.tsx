@@ -93,11 +93,12 @@ export default function RootLayout({
               <PreferencesProvider>
                 {/* PcaDataProvider owns the shared fetch state — must sit inside
                   NuqsAdapter (already the parent) so useQueryState works */}
-                <CustomListProvider>
-                  <PcaDataProvider>
+                <PcaDataProvider>
+                  {/* Keeps a list per crop, so it reads the crop from PcaDataProvider */}
+                  <CustomListProvider>
                     <AppFrameWithCookie>{children}</AppFrameWithCookie>
-                  </PcaDataProvider>
-                </CustomListProvider>
+                  </CustomListProvider>
+                </PcaDataProvider>
               </PreferencesProvider>
             </ThemeProvider>
           </Suspense>

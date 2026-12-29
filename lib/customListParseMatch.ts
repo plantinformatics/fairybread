@@ -30,21 +30,25 @@ export function parseInput(text: string): string[] {
 
     return rows.flatMap((row) => row).filter((field) => field.length > 0);
 }
-  
-  export function matchTerms(
+
+/** Looks up terms by genotype ID, ignoring case. Repeated terms are only counted once. */
+export function matchTerms(
     terms: string[],
-    data: PCAPassportData[]
-  ): { matched: PCAPassportData[]; unmatched: string[] } {
-    const pcaByGenotypeID = new Map(data.map((p) => [p.genotypeID, p]));
+    data: PCAPassportData[],
+): { matched: PCAPassportData[]; unmatched: string[] } {
+    const rowsByGenotypeID = new Map(data.map((row) => [row.genotypeID.toUpperCase(), row]));
+    const uniqueTerms = new Map<string, string>();
+    for (const term of terms) {
+        const key = term.toUpperCase();
+        if (!uniqueTerms.has(key)) uniqueTerms.set(key, term);
+    }
+
     const matched: PCAPassportData[] = [];
     const unmatched: string[] = [];
-
-    for (const genotypeID of terms) {
-      const row = pcaByGenotypeID.get(genotypeID);
-      if (row) matched.push(row);
-      else unmatched.push(genotypeID);
+    for (const [key, term] of uniqueTerms) {
+        const row = rowsByGenotypeID.get(key);
+        if (row) matched.push(row);
+        else unmatched.push(term);
     }
-    // Maybe add something to make it case insensitve
-  
     return { matched, unmatched };
-  }
+}

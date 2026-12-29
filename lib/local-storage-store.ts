@@ -91,16 +91,27 @@ export function parseStoredBoolean(raw: string | null, fallback: boolean): boole
   return raw === 'true' || raw === 'false' ? raw === 'true' : fallback;
 }
 
-/** Parse a stored JSON `string[]`, or `[]` if missing, malformed or the wrong shape. */
-export function parseStoredStringArray(raw: string | null): string[] {
-  if (!raw) return [];
+/** Parse a stored JSON object keyed by crop, dropping entries whose value fails `isValue`. */
+export function parseStoredByCrop<T>(
+  raw: string | null,
+  isValue: (value: unknown) => value is T,
+): Record<string, T> {
+  if (!raw) return {};
   try {
     const parsed = JSON.parse(raw) as unknown;
-    return Array.isArray(parsed) && parsed.every((v) => typeof v === 'string') ? parsed : [];
+    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return {};
+    return Object.fromEntries(
+      Object.entries(parsed).filter((entry): entry is [string, T] => isValue(entry[1])),
+    );
   } catch {
-    return [];
+    return {};
   }
 }
+
+export const isString = (value: unknown): value is string => typeof value === 'string';
+
+export const isStringArray = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every(isString);
 
 export const PC_OPTIONS = [
   'PC1', 'PC2', 'PC3', 'PC4', 'PC5',

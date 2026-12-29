@@ -22,4 +22,14 @@ describe("matchTerms", () => {
     expect(matched.map((r) => r.genotypeID)).toEqual(["G2", "G1"])
     expect(unmatched).toEqual(["missing"])
   })
+
+  test("ignores case", () => {
+    expect(matchTerms(["g1"], data).matched.map((r) => r.genotypeID)).toEqual(["G1"])
+  })
+
+  test("counts repeated terms once, keeping the first spelling", () => {
+    const { matched, unmatched } = matchTerms(["G1", "g1", "Nope", "NOPE"], data)
+    expect(matched.map((r) => r.genotypeID)).toEqual(["G1"])
+    expect(unmatched).toEqual(["Nope"])
+  })
 })

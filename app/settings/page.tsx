@@ -51,7 +51,7 @@ export default function SettingsPage() {
     <div className="mr-auto w-full max-w-3xl px-6 py-8">
       <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
       <p className="mt-2 text-sm text-muted-foreground">
-        Choose the default colour palette used by the PCA plot.
+        Choose the plot colour palette, adjust how the PCA is plotted and refresh the data.
       </p>
 
       <div className="mt-6 rounded-xl border p-5">
