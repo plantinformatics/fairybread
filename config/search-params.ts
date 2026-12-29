@@ -1,7 +1,13 @@
-import { createSerializer, parseAsArrayOf, parseAsString } from 'nuqs';
+import { createSerializer, parseAsArrayOf, parseAsBoolean, parseAsString } from 'nuqs';
 import { ALL_ACCESSIONS_SUBSET } from '@/config/pca-location-config';
 
 export const CUSTOM_LIST_FILTER_KEY = 'customList';
+
+/**
+ * `?applyCustomList=true` filters the Data Explorer by the stored custom list, then removes itself.
+ * Links use it instead of `?customList=<ids>`, as a long list in a page request can exceed the server's URL limit.
+ */
+export const APPLY_CUSTOM_LIST_KEY = 'applyCustomList';
 
 /** URL key for filter operators that differ from the field's default, `?filterOps=region:not_contains`. */
 export const FILTER_OPERATORS_KEY = 'filterOps';
@@ -18,6 +24,7 @@ export const searchParams = {
   // `?nocache=1` is forwarded to the API to bypass every server cache layer.
   nocache: parseAsString,
   [CUSTOM_LIST_FILTER_KEY]: filterValuesParser,
+  [APPLY_CUSTOM_LIST_KEY]: parseAsBoolean,
 };
 
 /** Writes every value it's given into the URL, defaults included. */

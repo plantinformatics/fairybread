@@ -493,9 +493,11 @@ export interface FilterFieldConfig<T = unknown> {
   // When provided, the add-filter menu renders this field as a plain
   // item (no submenu) that immediately creates a filter with these values.
   defaultValues?: T[]
-  // Disables the field in the add-filter menu. The item is shown but
-  // greyed out and non-interactive.
-  disabled?: boolean
+  // Runs instead of adding a filter when the field is picked from the
+  // add-filter menu, e.g. to set up what the filter needs first.
+  onSelect?: () => void
+  // Short text shown at the end of the field's add-filter menu item.
+  hint?: string
   // Actual row data key used when matching against table data. Defaults
   // to `key` when not set. Use this when the filter's logical identity
   // (`key`) must differ from the data attribute it reads from.
@@ -1522,6 +1524,11 @@ export function Filters<T = unknown>({
   const addFilter = useCallback(
     (fieldKey: string) => {
       const field = fieldsMap[fieldKey]
+      if (field?.onSelect) {
+        setAddFilterOpen(false)
+        field.onSelect()
+        return
+      }
       if (field && field.key) {
         const defaultOperator =
           field.defaultOperator ||
@@ -1664,8 +1671,7 @@ export function Filters<T = unknown>({
                             (field.type === "select" ||
                               field.type === "multiselect") &&
                             field.options?.length &&
-                            field.defaultValues === undefined &&
-                            !field.disabled
+                            field.defaultValues === undefined
 
                           if (e.key === "ArrowRight" && hasSubMenu) {
                             e.preventDefault()
@@ -1681,7 +1687,7 @@ export function Filters<T = unknown>({
                         } else if (e.key === "Enter" && highlightedIndex >= 0) {
                           e.preventDefault()
                           const field = filteredFields[highlightedIndex]
-                          if (field.key && !field.disabled) {
+                          if (field.key) {
                             const hasSubMenu =
                               (field.type === "select" ||
                                 field.type === "multiselect") &&
@@ -1739,27 +1745,7 @@ export function Filters<T = unknown>({
                           (field.type === "select" ||
                             field.type === "multiselect") &&
                           field.options?.length &&
-                          field.defaultValues === undefined &&
-                          !field.disabled
-
-                        if (field.disabled) {
-                          return (
-                            <DropdownMenuItem
-                              key={field.key}
-                              id={itemId}
-                              role="option"
-                              aria-selected={isHighlighted}
-                              aria-disabled
-                              disabled
-                              data-highlighted={isHighlighted || undefined}
-                              onMouseEnter={() => setHighlightedIndex(index)}
-                              className="data-highlighted:bg-accent data-highlighted:text-accent-foreground"
-                            >
-                              {field.icon}
-                              <span>{field.label}</span>
-                            </DropdownMenuItem>
-                          )
-                        }
+                          field.defaultValues === undefined
 
                         if (hasSubMenu) {
                           const isMultiSelect = field.type === "multiselect"
@@ -1889,6 +1875,11 @@ export function Filters<T = unknown>({
                           >
                             {field.icon}
                             <span>{field.label}</span>
+                            {field.hint && (
+                              <span className="ml-auto text-xs opacity-80">
+                                {field.hint}
+                              </span>
+                            )}
                           </DropdownMenuItem>
                         )
                       })
