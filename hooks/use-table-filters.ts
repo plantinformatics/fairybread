@@ -2,8 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useQueryStates } from "nuqs"
 
 import type { Filter, FilterFieldConfig } from "@/components/reui/filters"
-import { filterValuesParser } from "@/config/search-params"
+import { FILTER_OPERATORS_KEY, filterValuesParser } from "@/config/search-params"
 import { applyFilters } from "@/lib/filter-engine"
+import { filtersFromQueryStates, sameQueryStates, toQueryStates } from "@/lib/filter-url"
 
 interface UseTableFiltersOptions<TRow extends Record<string, unknown>> {
   tableData: TRow[]
@@ -12,58 +13,6 @@ interface UseTableFiltersOptions<TRow extends Record<string, unknown>> {
   onFiltersChange?: (filters: Filter[]) => void
 }
 
-const defaultOperatorFor = (field: FilterFieldConfig | undefined): string =>
-  field?.defaultOperator || (field?.type === "multiselect" ? "is_any_of" : "is")
-
-// Rebuilds the `Filter[]` shape the UI expects from the raw `field -> values`
-// map nuqs restores from the URL. Operators aren't persisted in the URL (only
-// values are), so restored filters fall back to each field's default operator.
-// IDs are derived from the field key rather than `createFilter`'s time/random
-// id, so the same URL always produces the same id on both the server render
-// pass and the client hydration pass.
-const filtersFromQueryStates = (
-  queryStates: Record<string, string[] | null>,
-  fieldsMap: Record<string, FilterFieldConfig>
-): Filter[] =>
-  Object.entries(queryStates)
-    .filter(([, values]) => Boolean(values && values.length > 0))
-    .map(([field, values]) => ({
-      id: `url:${field}`,
-      field,
-      operator: defaultOperatorFor(fieldsMap[field]),
-      values: values ?? [],
-    }))
-
-const toQueryStates = (
-  filters: Filter[],
-  keys: string[]
-): Record<string, string[] | null> => {
-  const next: Record<string, string[] | null> = {}
-  keys.forEach((key) => {
-    next[key] = null
-  })
-
-  filters.forEach(({ field, values }) => {
-    const cleanValues = (values || [])
-      .map((value) => String(value))
-      .filter((value) => value.trim() !== "")
-    next[field] = cleanValues.length > 0 ? cleanValues : null
-  })
-
-  return next
-}
-
-// Compares two query-state maps, treating `[]` and `null` as equal.
-const sameQueryStates = (
-  a: Record<string, string[] | null>,
-  b: Record<string, string[] | null>
-): boolean =>
-  Object.keys({ ...a, ...b }).every((key) => {
-    const left = a[key] ?? []
-    const right = b[key] ?? []
-    return left.length === right.length && left.every((value, i) => value === right[i])
-  })
-
 export function useTableFilters<TRow extends Record<string, unknown>>({
   tableData,
   fields,
@@ -71,22 +20,13 @@ export function useTableFilters<TRow extends Record<string, unknown>>({
   onFiltersChange,
 }: UseTableFiltersOptions<TRow>) {
   const queryStateParsers = useMemo(() => {
+    const keys = fields
+      .map((field) => field.key)
+      .filter((key): key is string => Boolean(key))
     return Object.fromEntries(
-      fields
-        .map((field) => field.key)
-        .filter((key): key is string => Boolean(key))
-        .map((key) => [key, filterValuesParser])
+      [...keys, FILTER_OPERATORS_KEY].map((key) => [key, filterValuesParser])
     )
   }, [fields])
-
-  const queryStateKeys = useMemo(
-    () => Object.keys(queryStateParsers),
-    [queryStateParsers]
-  )
-
-  const [queryStates, setQueryStates] = useQueryStates(queryStateParsers, {
-    history: "push",
-  })
 
   const fieldsMap = useMemo(() => {
     const map: Record<string, FilterFieldConfig> = {}
@@ -95,6 +35,10 @@ export function useTableFilters<TRow extends Record<string, unknown>>({
     })
     return map
   }, [fields])
+
+  const [queryStates, setQueryStates] = useQueryStates(queryStateParsers, {
+    history: "push",
+  })
 
   // Restore any filters already present in the URL (e.g. a shared link, or a
   // refresh) on first render, instead of only reflecting them in the URL.
@@ -120,11 +64,11 @@ export function useTableFilters<TRow extends Record<string, unknown>>({
 
     const timer = setTimeout(() => {
       setAppliedFilters(filters)
-      setQueryStates(toQueryStates(filters, queryStateKeys))
+      setQueryStates(toQueryStates(filters, fieldsMap))
     }, debounceMs)
 
     return () => clearTimeout(timer)
-  }, [filters, appliedFilters, debounceMs, queryStateKeys, setQueryStates])
+  }, [filters, appliedFilters, debounceMs, fieldsMap, setQueryStates])
 
   // Adopt URL changes made outside this hook (e.g. the custom list conflict
   // dialog, or browser back/forward). Our own debounced writes always match
@@ -136,7 +80,7 @@ export function useTableFilters<TRow extends Record<string, unknown>>({
   }, [appliedFilters])
 
   useEffect(() => {
-    const current = toQueryStates(appliedFiltersRef.current, queryStateKeys)
+    const current = toQueryStates(appliedFiltersRef.current, fieldsMap)
     if (sameQueryStates(current, queryStates)) return
     const next = filtersFromQueryStates(queryStates, fieldsMap)
     setFilters(next)
@@ -170,8 +114,8 @@ export function useTableFilters<TRow extends Record<string, unknown>>({
     setFilters([])
     setAppliedFilters([])
     onFiltersChange?.([])
-    setQueryStates(toQueryStates([], queryStateKeys))
-  }, [onFiltersChange, queryStateKeys, setQueryStates])
+    setQueryStates(toQueryStates([], fieldsMap))
+  }, [onFiltersChange, fieldsMap, setQueryStates])
 
   return {
     filters,

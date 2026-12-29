@@ -5,6 +5,7 @@ import {
   createPlotData,
   joinListFields,
   replaceNullsWithMissing,
+  separateUnmatched,
   type GroupedEntry,
 } from "@/lib/dataProcessing"
 import type { PCAPassportData } from "@/config/table-and-filter-config"
@@ -92,15 +93,62 @@ describe("buildRowColorMap", () => {
 
 describe("createPlotData", () => {
   const groups: GroupedEntry[] = [["AUS", [row("1", "AUS")]]]
+  const options = {
+    groupBy: "country",
+    groupByLabel: "Country of Origin",
+    pcAxes: { x: "PC1", y: "PC2", z: null } as const,
+    palette: "Vibrant",
+  }
 
   test("builds a 2D scattergl trace when no z axis is set", () => {
-    const [trace] = createPlotData(groups, "country", { x: "PC1", y: "PC2", z: null })
+    const [trace] = createPlotData(groups, options)
     expect(trace).toMatchObject({ type: "scattergl", x: [1], y: [2], text: ["1"] })
     expect(trace).not.toHaveProperty("z")
   })
 
   test("builds a scatter3d trace when a z axis is set", () => {
-    const [trace] = createPlotData(groups, "country", { x: "PC1", y: "PC2", z: "PC3" })
+    const [trace] = createPlotData(groups, { ...options, pcAxes: { x: "PC1", y: "PC2", z: "PC3" } })
     expect(trace).toMatchObject({ type: "scatter3d", z: [3] })
+  })
+
+  test("matches are drawn on top in the same colour, whichever row comes first", () => {
+    const data = [row("1", "AUS"), row("2", "IND")]
+    const plot = (matched: string[]) =>
+      createPlotData(buildGroupedEntries(data, "textFilter", matched), { ...options, groupBy: "textFilter" })
+    const firstMatched = plot(["1"])
+    const lastMatched = plot(["2"])
+    for (const traces of [firstMatched, lastMatched]) {
+      expect(traces.map((trace) => trace.name)).toEqual(["Not Match (1)", "Match (1)"])
+    }
+    expect(firstMatched.map((trace) => trace.marker?.color)).toEqual(lastMatched.map((trace) => trace.marker?.color))
+  })
+
+  test("trace uids are safe in CSS selectors and differ between groups", () => {
+    const uids = createPlotData([["Côte d'Ivoire", [row("1", "x")]], ["N/A", [row("2", "x")]]], options).map((t) => t.uid)
+    expect(uids.every((uid) => /^\w+$/.test(uid ?? ""))).toBe(true)
+    expect(new Set(uids).size).toBe(2)
+  })
+
+  test("hover text uses the readable group-by name", () => {
+    const [trace] = createPlotData(groups, options)
+    expect(trace.hovertemplate).toContain("<b>Country of Origin:</b>")
+  })
+})
+
+describe("separateUnmatched", () => {
+  test("filtering keeps each group's colour and moves other rows to Not Match", () => {
+    const options = {
+      groupBy: "country",
+      groupByLabel: "Country",
+      pcAxes: { x: "PC1", y: "PC2", z: null } as const,
+      palette: "Vibrant",
+    }
+    const groups = buildGroupedEntries([row("1", "AUS"), row("2", "AUS"), row("3", "IND")], "country")
+    const colorOf = (traces: ReturnType<typeof createPlotData>, name: string) =>
+      traces.find((trace) => trace.name === name)?.marker?.color
+    const all = createPlotData(groups, options)
+    const filtered = createPlotData(separateUnmatched(groups, ["3"]), options)
+    expect(filtered.map((trace) => trace.name)).toEqual(["Not Match (2)", "IND (1)"])
+    expect(colorOf(filtered, "IND (1)")).toBe(colorOf(all, "IND (1)"))
   })
 })

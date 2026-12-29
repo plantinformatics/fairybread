@@ -10,13 +10,8 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { columns } from '@/config/table-and-filter-config';
+import { groupByLabel, groupByOptions } from '@/config/table-and-filter-config';
 import { ChevronsUpDown, Group } from 'lucide-react';
-
-const groupingColumns = columns.filter(
-  (col): col is (typeof columns)[number] & { accessorKey: string } =>
-    col.enableGrouping === true && typeof col.accessorKey === 'string'
-);
 
 export function PcaGroupByDropdown({
   groupBy,
@@ -25,25 +20,13 @@ export function PcaGroupByDropdown({
   groupBy: string;
   setGroupBy: (value: string) => void | Promise<unknown>;
 }) {
-  const options = [
-    ...groupingColumns.map((col) => ({
-      value: col.accessorKey,
-      label: String(col.id),
-    })),
-    { value: 'textFilter', label: 'Text filter' },
-  ];
-
-  const groupByLabel =
-    options.find((option) => option.value === groupBy)?.label ??
-    (groupBy === 'textFilter' ? 'Text filter' : 'Group by');
-
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
           <Button variant="outline" size="sm">
             <Group className="mr-1 h-4 w-4 shrink-0" />
-            <span className="truncate">{groupByLabel}</span>
+            <span className="truncate">{groupByLabel(groupBy)}</span>
             <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
           </Button>
         }
@@ -52,7 +35,7 @@ export function PcaGroupByDropdown({
         <DropdownMenuGroup>
           <DropdownMenuLabel className="font-medium">Group graph by</DropdownMenuLabel>
           <DropdownMenuRadioGroup value={groupBy} onValueChange={(value: string) => void setGroupBy(value)}>
-            {options.map((option) => (
+            {groupByOptions.map((option) => (
               <DropdownMenuRadioItem key={option.value} value={option.value}>
                 {option.label}
               </DropdownMenuRadioItem>

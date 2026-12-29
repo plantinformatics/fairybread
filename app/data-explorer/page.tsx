@@ -7,7 +7,7 @@ import { useTheme } from '@/context/theme-context';
 import { usePreferences } from '@/context/preferences-context';
 import { usePcaData } from '@/context/pca-data-context';
 
-import { PcaTable } from '@/components/data-explorer/pca-table';
+import { PcaTable, type TableFiltered } from '@/components/data-explorer/pca-table';
 import { PcaPlot } from "@/components/data-explorer/pca-plot";
 import { DEFAULT_PLOT_HEIGHT, ResizablePlotPanel } from '@/components/data-explorer/resizable-plot-panel';
 import { CustomListConflictDialog } from '@/components/data-explorer/custom-list-conflict-dialog';
@@ -15,7 +15,7 @@ import BottomFooter from '@/components/bottom-footer';
 
 export default function Page() {
   // `rawData` and `isLoading` come from the shared context — no local fetch needed.
-  const { rawData, isLoading, loadProgress, hasLoadError, pve } = usePcaData();
+  const { dataset, rawData, isLoading, loadProgress, hasLoadError, pve } = usePcaData();
 
   const [groupBy, setGroupBy] = useQueryState("groupBy", searchParams.groupBy);
   const { palette, resizablePlot } = usePreferences();
@@ -24,9 +24,22 @@ export default function Page() {
   const [chartSelection, setChartSelection] = useState<{ IID: string[] }>({
     IID: [] 
   });
-  const [tableFiltered, setTableFiltered] = useState<{ IID: string[] }>({
-    IID: []
+  const [tableFiltered, setTableFiltered] = useState<TableFiltered>({
+    IID: [],
+    hasActiveFilter: false,
   });
+  const [selectionRevision, setSelectionRevision] = useState(0);
+  const clearSelection = () => {
+    setChartSelection({ IID: [] });
+    setSelectionRevision((revision) => revision + 1);
+  };
+
+  // A selection only makes sense for the dataset it was made in.
+  const [selectionDataset, setSelectionDataset] = useState(dataset);
+  if (dataset !== selectionDataset) {
+    setSelectionDataset(dataset);
+    clearSelection();
+  }
 
   return (
     // pl-2 is used to bring the plot and table in line with the start of the icon
@@ -40,6 +53,7 @@ export default function Page() {
         groupBy={groupBy}
         setChartSelection={setChartSelection}
         tableFiltered={tableFiltered}
+        selectionRevision={selectionRevision}
         isDarkMode={isDarkMode}
         palette={palette}
         pve={pve}
@@ -51,7 +65,7 @@ export default function Page() {
       groupBy={groupBy}
       setGroupBy={setGroupBy}
       chartSelection={chartSelection}
-      tableFiltered={tableFiltered}
+      onClearSelection={clearSelection}
       setTableFiltered={setTableFiltered} 
       />
       <BottomFooter></BottomFooter>

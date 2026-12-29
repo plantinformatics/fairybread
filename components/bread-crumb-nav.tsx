@@ -1,5 +1,7 @@
 'use client';
 
+import Link from "next/link"
+import { useSearchParams } from "next/navigation"
 import { ChevronDown, Layers, Sprout } from "lucide-react"
 import DatasetCitations from "@/components/dataset-citations"
 import {
@@ -16,9 +18,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { ALL_ACCESSIONS_SUBSET, PCAFileInfo, getDatasetInfo, getSubsetNames } from "@/config/pca-location-config";
+import { serializeSearchParams } from "@/config/search-params";
 import { usePcaData } from "@/context/pca-data-context";
 
 export default function BreadCrumbNav() {
+  // The FairyBread link keeps every current param, so it never drops the crop or filters.
+  const currentParams = useSearchParams();
   const cropOptions = Array.from(PCAFileInfo.keys());
   // Reads/writes go through the shared context so that switching crop here
   // resets the subset selection everywhere (see `setFile` in the provider).
@@ -37,7 +42,7 @@ export default function BreadCrumbNav() {
       <BreadcrumbList>
         <BreadcrumbItem>
           <BreadcrumbLink
-            href="/"
+            render={<Link href={serializeSearchParams(`/data-explorer?${currentParams}`, {})} />}
             className="text-foreground font-semibold tracking-tight text-base"
           >
             FairyBread
@@ -71,13 +76,6 @@ export default function BreadCrumbNav() {
         </BreadcrumbItem>
         <BreadcrumbSeparator />
         <BreadcrumbItem>
-          <DatasetCitations
-            citations={selectedFileInfo?.citations ?? []}
-            className="max-w-[30vw] text-foreground"
-          />
-        </BreadcrumbItem>
-        <BreadcrumbSeparator />
-        <BreadcrumbItem>
           <DropdownMenu>
             <DropdownMenuTrigger className="flex items-center">
               <span className="inline-flex h-8 min-w-30 items-center gap-1.5 rounded-md border bg-background px-2 text-sm shadow-xs hover:bg-muted/60">
@@ -101,6 +99,12 @@ export default function BreadCrumbNav() {
               ))}
             </DropdownMenuContent>
           </DropdownMenu>
+        </BreadcrumbItem>
+        <BreadcrumbItem>
+          <DatasetCitations
+            citations={selectedFileInfo?.citations ?? []}
+            className="max-w-[30vw] text-foreground"
+          />
         </BreadcrumbItem>
       </BreadcrumbList>
     </Breadcrumb>

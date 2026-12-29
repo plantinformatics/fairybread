@@ -3,9 +3,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useCallback, useEffect, useRef, useMemo } from "react";
 import type { PlotSelectionEvent } from "plotly.js";
 
-import { buildGroupedEntries, createPlotData } from "@/lib/dataProcessing";
+import { buildGroupedEntries, createPlotData, separateUnmatched, TEXT_FILTER_GROUP_BY } from "@/lib/dataProcessing";
 import { chartConfig, buildChartLayout } from "@/config/chart-config";
-import type { PCAPassportData } from "@/config/table-and-filter-config";
+import { groupByLabel, type PCAPassportData } from "@/config/table-and-filter-config";
+import type { TableFiltered } from "@/components/data-explorer/pca-table";
 import { DataLoadError } from "@/components/data-load-error";
 import { LoadingOverlay } from "@/components/data-explorer/pca-plot-loading-overlay";
 import { usePcaData } from "@/context/pca-data-context";
@@ -27,6 +28,7 @@ export function PcaPlot({
   groupBy, 
   setChartSelection, 
   tableFiltered, 
+  selectionRevision,
   isDarkMode, 
   palette,
   pve = null,
@@ -37,7 +39,9 @@ export function PcaPlot({
   hasLoadError: boolean;
   groupBy: string;
   setChartSelection: React.Dispatch<React.SetStateAction<{ IID: string[] }>>;
-  tableFiltered: { IID: string[] };
+  tableFiltered: TableFiltered;
+  /** Changing this clears the selection drawn on the plot. */
+  selectionRevision: number;
   isDarkMode: boolean;
   palette: string;
   pve?: number[] | null;
@@ -71,16 +75,25 @@ export function PcaPlot({
     };
   }, []);
 
-  const data = useMemo(
-    () => createPlotData(buildGroupedEntries(rawData, groupBy, tableFiltered.IID), groupBy, pcAxes),
-    [rawData, groupBy, tableFiltered, pcAxes],
-  );
+  const data = useMemo(() => {
+    const groups = buildGroupedEntries(rawData, groupBy, tableFiltered.IID);
+    const showsUnmatched = tableFiltered.hasActiveFilter && groupBy !== TEXT_FILTER_GROUP_BY;
+    return createPlotData(showsUnmatched ? separateUnmatched(groups, tableFiltered.IID) : groups, {
+      groupBy,
+      groupByLabel: groupByLabel(groupBy),
+      pcAxes,
+      palette,
+    });
+  }, [rawData, groupBy, tableFiltered, pcAxes, palette]);
 
 
   // Used because dark mode needs to be an explicit theme change for plotly
   const dynamicLayout = useMemo(() => {
-    return buildChartLayout(isDarkMode, palette, pcAxes, pve, squarePlot);
-  }, [palette, isDarkMode, pcAxes, pve, squarePlot]);
+    return {
+      ...buildChartLayout(isDarkMode, pcAxes, pve, squarePlot),
+      selectionrevision: `selection-${selectionRevision}`,
+    };
+  }, [isDarkMode, pcAxes, pve, squarePlot, selectionRevision]);
 
   const handleSelected = useCallback((eventData: Readonly<PlotSelectionEvent>) => {
     if (eventData?.points?.length > 0) {

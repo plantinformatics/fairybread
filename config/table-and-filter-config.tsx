@@ -20,6 +20,7 @@ import { DataGridColumnHeader } from "@/components/reui/data-grid/data-grid-colu
 import type { FilterFieldConfig } from "@/components/reui/filters"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { SourceLink } from "@/components/source-link"
+import { TEXT_FILTER_GROUP_BY } from "@/lib/dataProcessing"
 
 declare module "@tanstack/react-table" {
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -373,6 +374,17 @@ export const columns: FilterableColumnDef[] = [
         },
     },
 ]
+
+/** Everything the plot can be grouped by: the groupable columns, plus match/no match for the table filters. */
+export const groupByOptions = [
+    ...columns
+        .filter((column) => column.enableGrouping)
+        .map((column) => ({ value: String(column.accessorKey), label: String(column.id) })),
+    { value: TEXT_FILTER_GROUP_BY, label: "Filter match" },
+]
+
+export const groupByLabel = (groupBy: string): string =>
+    groupByOptions.find((option) => option.value === groupBy)?.label ?? groupBy
 
 export const passportDataSelectFields = columns
     .map((column) => column.accessorKey)
