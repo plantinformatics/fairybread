@@ -13,6 +13,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { useCustomList } from '@/context/custom-list-context';
+import { isConflictingList } from '@/lib/customListParseMatch';
 import { APPLY_CUSTOM_LIST_KEY, CUSTOM_LIST_FILTER_KEY, searchParams } from '@/config/search-params';
 
 // Reconciles a `?customList=` filter in the URL with the stored custom list,
@@ -46,12 +47,8 @@ export function CustomListConflictDialog({ isPlotReady }: { isPlotReady: boolean
     }
   }, [isReady, customList, urlCustomList, setCustomList]);
 
-  // A subset is a valid filter over the stored list, so only a URL list with
-  // IDs outside the stored list is a conflict. Both actions below make the URL
-  // a subset again, which closes the dialog.
-  const stored = new Set(customList);
-  const hasConflict =
-    isReady && customList.length > 0 && incomingList.some((id) => !stored.has(id));
+  // Both actions below make the URL a subset of the stored list, which closes the dialog.
+  const hasConflict = isReady && isConflictingList(customList, incomingList);
 
   const replaceWithIncoming = () => setCustomList(incomingList);
 

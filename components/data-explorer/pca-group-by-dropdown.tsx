@@ -24,7 +24,7 @@ export function PcaGroupByDropdown({
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <Button variant="outline" size="sm">
+          <Button variant="outline" size="sm" data-tour="group-by">
             <Group className="mr-1 h-4 w-4 shrink-0" />
             <span className="truncate">{groupByLabel(groupBy)}</span>
             <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />

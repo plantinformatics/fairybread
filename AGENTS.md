@@ -33,6 +33,7 @@ Where things live:
 - `app/data-explorer`, `app/custom-list`, `app/settings`: the only pages. Don't add component demo pages, as they ship to the live site
 - `config/`: crops and datasets, table columns and filters (columns drive the Genolink `select` param), chart palettes
 - `context/`: shared client state (data, preferences, custom list, theme)
+- `config/tour-steps.ts`: the first-visit tour. Steps find their control by `data-tour` attribute, so update them when moving or renaming a control
 - `lib/`: pure logic. New logic that can be pure should go here with a colocated `*.test.ts`
 - `components/ui`, `components/reui`: vendored component libraries. Avoid editing unless fixing a bug in them
 - `lib/analytics.ts`: every custom Vercel Web Analytics event, sent with `trackEvent`. Max 2 properties per event (Vercel Pro limit)

@@ -58,7 +58,7 @@ export default function BreadCrumbNav() {
         )}
         <BreadcrumbItem>
           <DropdownMenu>
-            <DropdownMenuTrigger className="flex items-center">
+            <DropdownMenuTrigger className="flex items-center" data-tour="dataset">
               <span className="inline-flex h-8 min-w-30 items-center gap-1.5 rounded-md border bg-background px-2 text-sm shadow-xs hover:bg-muted/60">
                 <Sprout className="size-3.5 text-muted-foreground" />
                 <span className="flex-1 text-left font-medium text-foreground">
@@ -84,7 +84,7 @@ export default function BreadCrumbNav() {
         <BreadcrumbSeparator />
         <BreadcrumbItem>
           <DropdownMenu>
-            <DropdownMenuTrigger className="flex items-center">
+            <DropdownMenuTrigger className="flex items-center" data-tour="dataset">
               <span className="inline-flex h-8 min-w-30 items-center gap-1.5 rounded-md border bg-background px-2 text-sm shadow-xs hover:bg-muted/60">
                 <Layers className="size-3.5 text-muted-foreground" />
                 <span className="flex-1 text-left font-medium text-foreground">
