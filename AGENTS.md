@@ -19,6 +19,8 @@ This project uses shadcn for other general purpose UI components.
 
 When my requests require a new UI component check the shadcn skill to see if there are any existing components that can be used and then modified.
 
+Don't use or adapt code from React Bits (free or Pro). This repo is public and GPL-3.0, and their licences don't allow republishing the components. Check the licence of any other component source before copying from it.
+
 ## Project map
 
 Next.js 16 App Router, React 19, Tailwind 4, shadcn/reui components, Plotly, TanStack Table, nuqs for URL state.
