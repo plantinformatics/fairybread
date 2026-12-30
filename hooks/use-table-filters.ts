@@ -6,17 +6,18 @@ import { FILTER_OPERATORS_KEY, filterValuesParser } from "@/config/search-params
 import { applyFilters } from "@/lib/filter-engine"
 import { filtersFromQueryStates, sameQueryStates, toQueryStates } from "@/lib/filter-url"
 
+/** How long typing pauses before filters reach the rows, plot and URL. */
+const FILTER_DEBOUNCE_MS = 250
+
 interface UseTableFiltersOptions<TRow extends Record<string, unknown>> {
   tableData: TRow[]
   fields: FilterFieldConfig[]
-  debounceMs?: number
   onFiltersChange?: (filters: Filter[]) => void
 }
 
 export function useTableFilters<TRow extends Record<string, unknown>>({
   tableData,
   fields,
-  debounceMs = 250,
   onFiltersChange,
 }: UseTableFiltersOptions<TRow>) {
   const queryStateParsers = useMemo(() => {
@@ -65,10 +66,10 @@ export function useTableFilters<TRow extends Record<string, unknown>>({
     const timer = setTimeout(() => {
       setAppliedFilters(filters)
       setQueryStates(toQueryStates(filters, fieldsMap))
-    }, debounceMs)
+    }, FILTER_DEBOUNCE_MS)
 
     return () => clearTimeout(timer)
-  }, [filters, appliedFilters, debounceMs, fieldsMap, setQueryStates])
+  }, [filters, appliedFilters, fieldsMap, setQueryStates])
 
   // Adopt URL changes made outside this hook (e.g. the custom list conflict
   // dialog, or browser back/forward). Our own debounced writes always match

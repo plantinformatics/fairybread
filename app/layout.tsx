@@ -65,15 +65,9 @@ async function AppFrameWithCookie({
   children: React.ReactNode;
 }>) {
   // Closed unless the user has opened it before.
-  let defaultOpen = false;
-
-  try {
-    const cookieStore = await cookies();
-    defaultOpen = cookieStore.get("sidebar_state")?.value === "true";
-  } catch (error) {
-    // Root layout must stay renderable; fall back if cookie access fails.
-    console.error("Failed to read sidebar_state cookie in root layout", error);
-  }
+  // Don't wrap `cookies()` in try/catch: Next rejects it on purpose while prerendering.
+  const cookieStore = await cookies();
+  const defaultOpen = cookieStore.get("sidebar_state")?.value === "true";
 
   return <AppFrame defaultOpen={defaultOpen}>{children}</AppFrame>
 }
@@ -84,7 +78,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={inter.variable}>
+    // Browser extensions (e.g. Scribe) add attributes to <html> before React hydrates.
+    // This only covers <html>'s own attributes, so mismatches further down still warn.
+    <html lang="en" className={inter.variable} suppressHydrationWarning>
       <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
         <NuqsAdapter>
           <Suspense fallback={null}>
