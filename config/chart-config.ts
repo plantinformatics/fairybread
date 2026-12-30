@@ -1,7 +1,7 @@
 import type { PcAxes, PcAxis } from "@/context/preferences-context";
 
 /** e.g. "PC1" or "PC1 (14.7%)" when PVE is available. */
-export function pcAxisTitle(pc: PcAxis, pve?: number[] | null): string {
+function pcAxisTitle(pc: PcAxis, pve?: number[] | null): string {
   if (!pve) return pc;
 
   const index = Number(pc.slice(2)) - 1;
@@ -10,56 +10,6 @@ export function pcAxisTitle(pc: PcAxis, pve?: number[] | null): string {
 
   return `${pc} (${(proportion * 100).toFixed(1)}%)`;
 }
-
-export const chartLayout = {
-    autosize: true,
-    xaxis: {
-      title: { text: "PC1" },
-      showgrid: true,
-      gridcolor: "#e5e7eb",
-      zeroline: true,
-      zerolinecolor: "#9ca3af",
-    },
-    yaxis: {
-      title: { text: "PC2" },
-      showgrid: true,
-      gridcolor: "#e5e7eb",
-      zeroline: true,
-      zerolinecolor: "#9ca3af",
-    },
-    plot_bgcolor: "white",
-    paper_bgcolor: "white",
-    font: {
-      family: "Inter, system-ui, sans-serif",
-    },
-    dragmode: "lasso" as const,
-    selectdirection: "any" as const,
-    modebar: {
-      // vertical modebar button layout
-      orientation: 'v' as const,
-      margin: 10,
-    },
-    legend: {
-      x: 1.01,
-      y: 1,
-      xanchor: "left" as const,
-      bgcolor: "rgba(255,255,255,0.8)",
-      bordercolor: "#e5e7eb",
-      borderwidth: 1,
-      // Keep legend marker icons a fixed size regardless of trace marker.size.
-      // Without this, scatter3d traces render tiny legend dots when marker.size
-      // is small (scatter2d legend icons are already fixed-size).
-      itemsizing: "constant" as const,
-    },
-    height: 500,
-    margin: {
-      r: 265, // added so controls do not overlap with the legend
-      l: 50, 
-      t: 0, // remove top space for the title
-      b: 50,
-      pad: 4
-    },
-};
 
 const chartThemeStyles = {
   dark: {
@@ -89,35 +39,40 @@ export function buildChartLayout(
   // Lock axes to equal units (1 unit of PC x == 1 unit of PC y on screen).
   equalAxisScale = false,
 ) {
-  const { height: _defaultHeight, ...baseLayout } = chartLayout;
   const theme = isDarkMode ? chartThemeStyles.dark : chartThemeStyles.light;
 
-  const xaxis = {
-    ...baseLayout.xaxis,
-    title: { text: pcAxisTitle(pcAxes.x, pve) },
+  const buildAxis = (pc: PcAxis) => ({
+    title: { text: pcAxisTitle(pc, pve) },
+    showgrid: true,
+    zeroline: true,
     color: theme.axisColor,
     gridcolor: theme.gridColor,
     zerolinecolor: theme.zeroLineColor,
-  };
+  });
+  const xaxis = buildAxis(pcAxes.x);
   const yaxis = {
-    ...baseLayout.yaxis,
-    title: { text: pcAxisTitle(pcAxes.y, pve) },
-    color: theme.axisColor,
-    gridcolor: theme.gridColor,
-    zerolinecolor: theme.zeroLineColor,
+    ...buildAxis(pcAxes.y),
     // Plotly widens whichever axis range is needed to keep units equal, so
     // the plot still fills the panel.
     ...(equalAxisScale && { scaleanchor: "x" as const, scaleratio: 1 }),
   };
 
   return {
-    ...baseLayout,
     autosize: true,
     plot_bgcolor: "rgba(0,0,0,0)",
     paper_bgcolor: "rgba(0,0,0,0)",
     font: {
-      ...(baseLayout.font ?? {}),
+      family: "Inter, system-ui, sans-serif",
       color: theme.axisColor,
+    },
+    dragmode: "lasso" as const,
+    selectdirection: "any" as const,
+    margin: {
+      r: 265, // added so controls do not overlap with the legend
+      l: 50,
+      t: 0, // remove top space for the title
+      b: 50,
+      pad: 4,
     },
     xaxis,
     yaxis,
@@ -129,22 +84,25 @@ export function buildChartLayout(
         aspectmode: equalAxisScale ? ("data" as const) : ("auto" as const),
         xaxis,
         yaxis,
-        zaxis: {
-          ...baseLayout.xaxis,
-          title: { text: pcAxisTitle(pcAxes.z, pve) },
-          color: theme.axisColor,
-          gridcolor: theme.gridColor,
-          zerolinecolor: theme.zeroLineColor,
-        },
+        zaxis: buildAxis(pcAxes.z),
       },
     }),
     legend: {
-      ...baseLayout.legend,
+      x: 1.01,
+      y: 1,
+      xanchor: "left" as const,
       bgcolor: theme.legendBgColor,
       bordercolor: theme.legendBorderColor,
+      borderwidth: 1,
+      // Keep legend marker icons a fixed size regardless of trace marker.size.
+      // Without this, scatter3d traces render tiny legend dots when marker.size
+      // is small (scatter2d legend icons are already fixed-size).
+      itemsizing: "constant" as const,
     },
     modebar: {
-      ...baseLayout.modebar,
+      // vertical modebar button layout
+      orientation: "v" as const,
+      margin: 10,
       color: theme.axisColor,
       bgcolor: theme.modebarBgColor,
       activecolor: theme.modebarActiveColor,

@@ -26,10 +26,6 @@ type SidebarNavItem = {
   title: string
   url: string
   icon: LucideIcon
-  inactive?: boolean
-  // When false, shared params are NOT carried over to this page's URL.
-  // Defaults to true — opt out rather than opt in.
-  preserveParams?: boolean
 }
 
 const items: SidebarNavItem[] = [
@@ -78,32 +74,24 @@ export function AppSidebar() {
             <TooltipProvider delay={150}>
               <SidebarMenu className="gap-0.5">
                 {items.map((item) => {
-                  // Default is to preserve shared params; set preserveParams: false
-                  // on items (like Settings) that don't need them.
-                  const href = item.preserveParams !== false
-                    ? serializeSearchParams(item.url, { file, subset, groupBy })
-                    : item.url
-
                   const isActive = pathname === item.url
 
                   return (
                     <SidebarMenuItem key={item.title}>
-                      {item.inactive ? (
-                        <SidebarMenuButton disabled tooltip={item.title} className={NAV_BUTTON_CLASS}>
-                          <item.icon />
-                          <span>{item.title}</span>
-                        </SidebarMenuButton>
-                      ) : (
-                        <SidebarMenuButton
-                          tooltip={item.title}
-                          className={NAV_BUTTON_CLASS}
-                          isActive={isActive}
-                          render={<Link href={href} aria-current={isActive ? "page" : undefined} />}
-                        >
-                          <item.icon />
-                          <span>{item.title}</span>
-                        </SidebarMenuButton>
-                      )}
+                      <SidebarMenuButton
+                        tooltip={item.title}
+                        className={NAV_BUTTON_CLASS}
+                        isActive={isActive}
+                        render={
+                          <Link
+                            href={serializeSearchParams(item.url, { file, subset, groupBy })}
+                            aria-current={isActive ? "page" : undefined}
+                          />
+                        }
+                      >
+                        <item.icon />
+                        <span>{item.title}</span>
+                      </SidebarMenuButton>
                     </SidebarMenuItem>
                   )
                 })}
