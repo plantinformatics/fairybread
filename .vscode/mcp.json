@@ -1,0 +1,19 @@
+{
+  "inputs": [
+    {
+      "type": "promptString",
+      "id": "react-bits-pro-key",
+      "description": "React Bits Pro license key",
+      "password": true
+    }
+  ],
+  "servers": {
+    "react-bits-pro": {
+      "type": "http",
+      "url": "https://mcp.reactbits.dev/mcp",
+      "headers": {
+        "Authorization": "Bearer ${input:react-bits-pro-key}"
+      }
+    }
+  }
+}
