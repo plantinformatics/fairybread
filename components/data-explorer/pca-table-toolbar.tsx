@@ -50,7 +50,7 @@ export function PcaTableToolbar({
           showSearchInput={true}
           size="sm"
           trigger={
-            <Button variant="outline" size="sm">
+            <Button variant="outline" size="sm" data-tour="filter">
               <Plus className="mr-1 h-4 w-4" />
               Add Filter
             </Button>
@@ -86,7 +86,7 @@ export function PcaTableToolbar({
         <DataGridColumnVisibility
           table={table}
           trigger={
-            <Button variant="outline" size="sm">
+            <Button variant="outline" size="sm" data-tour="table-tools">
               <Settings2 className="mr-1 h-4 w-4" />
               Columns
             </Button>

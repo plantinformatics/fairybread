@@ -11,6 +11,7 @@ import { NuqsAdapter } from 'nuqs/adapters/next/app'
 import { PcaDataProvider } from "@/context/pca-data-context"
 import { PreferencesProvider } from "@/context/preferences-context";
 import { CustomListProvider } from "@/context/custom-list-context";
+import { TourProvider } from "@/context/tour-context";
 import { Analytics } from '@vercel/analytics/next';
 import { SpeedInsights } from '@vercel/speed-insights/next';
 import "./globals.css";
@@ -92,7 +93,9 @@ export default function RootLayout({
                 <PcaDataProvider>
                   {/* Keeps a list per crop, so it reads the crop from PcaDataProvider */}
                   <CustomListProvider>
-                    <AppFrameWithCookie>{children}</AppFrameWithCookie>
+                    <TourProvider>
+                      <AppFrameWithCookie>{children}</AppFrameWithCookie>
+                    </TourProvider>
                   </CustomListProvider>
                 </PcaDataProvider>
               </PreferencesProvider>

@@ -43,6 +43,15 @@ export function parseInput(text: string): string[] {
     return fields.filter((field) => field.length > 0);
 }
 
+/**
+ * Whether a link's list has IDs outside the stored one. A subset is a valid filter over the
+ * stored list, and an empty stored list has nothing to conflict with.
+ */
+export function isConflictingList(stored: string[], incoming: string[]): boolean {
+    const storedIDs = new Set(stored);
+    return stored.length > 0 && incoming.some((id) => !storedIDs.has(id));
+}
+
 export type GenotypeIndex = {
     byGenotypeID: Map<string, PCAPassportData>;
     /** An accession can be genotyped more than once, so one number can have several rows. */
