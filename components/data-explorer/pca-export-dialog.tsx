@@ -67,7 +67,7 @@ export function PcaExportDialog({
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger
         render={
-          <Button variant="outline" size="sm">
+          <Button variant="outline" size="sm" data-tour="table-tools">
             <Download className="mr-1 h-4 w-4" />
             Export
           </Button>

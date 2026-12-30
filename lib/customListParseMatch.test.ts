@@ -1,6 +1,13 @@
 import { describe, expect, test } from "bun:test"
 import type { PCAPassportData } from "@/config/table-and-filter-config"
-import { indexGenotypes, matchTerms, parseInput } from "@/lib/customListParseMatch"
+import { indexGenotypes, isConflictingList, matchTerms, parseInput } from "@/lib/customListParseMatch"
+
+test("isConflictingList only flags IDs missing from a non-empty stored list", () => {
+  expect(isConflictingList(["a", "b"], ["b"])).toBe(false)
+  expect(isConflictingList(["a", "b"], ["b", "c"])).toBe(true)
+  expect(isConflictingList([], ["c"])).toBe(false)
+  expect(isConflictingList(["a"], [])).toBe(false)
+})
 
 describe("parseInput", () => {
   test("handles newline, comma and tab separated input", () => {

@@ -4,7 +4,7 @@ import Image from "next/image"
 import Link from "next/link"
 import { usePathname, useSearchParams } from "next/navigation"
 import { useQueryState } from "nuqs"
-import { BookOpen, ChartScatter, ListFilter, Settings } from "lucide-react"
+import { BookOpen, ChartScatter, Compass, ListFilter, Settings } from "lucide-react"
 
 import {
   Sidebar,
@@ -20,6 +20,7 @@ import {
 import { TooltipProvider } from "@/components/ui/tooltip"
 import type { LucideIcon } from "lucide-react"
 import { usePcaData } from "@/context/pca-data-context"
+import { useTour } from "@/context/tour-context"
 import { searchParams, serializeSearchParams } from "@/config/search-params"
 
 type SidebarNavItem = {
@@ -55,13 +56,17 @@ export function AppSidebar() {
   const pathname = usePathname()
   const currentParams = useSearchParams()
   const { file, subset } = usePcaData()
+  const { startTour } = useTour()
   const [groupBy] = useQueryState("groupBy", searchParams.groupBy)
+
+  // Keeps every current param, so it never drops the crop or filters.
+  const explorerHref = serializeSearchParams(`/data-explorer?${currentParams}`, {})
 
   return (
     <Sidebar variant="sidebar" collapsible='icon'>
       <SidebarHeader className="px-2.5 pt-3.5 group-data-[collapsible=icon]:px-2">
         <Link
-          href={serializeSearchParams(`/data-explorer?${currentParams}`, {})}
+          href={explorerHref}
           className="flex items-center gap-2.5 overflow-hidden rounded-md px-1.5 group-data-[collapsible=icon]:px-0.5 font-semibold tracking-tight"
         >
           <Image src="/icon.svg" alt="" width={28} height={28} className="size-7 shrink-0" unoptimized />
@@ -72,7 +77,7 @@ export function AppSidebar() {
         <SidebarGroup className="h-full px-2.5 group-data-[collapsible=icon]:px-2">
           <SidebarGroupContent className="flex h-full flex-col">
             <TooltipProvider delay={150}>
-              <SidebarMenu className="gap-0.5">
+              <SidebarMenu className="gap-0.5" data-tour="navigation">
                 {items.map((item) => {
                   const isActive = pathname === item.url
 
@@ -96,7 +101,17 @@ export function AppSidebar() {
                   )
                 })}
               </SidebarMenu>
-              <SidebarMenu className="mt-auto">
+              <SidebarMenu className="mt-auto gap-0.5">
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    tooltip="Take the tour"
+                    className={NAV_BUTTON_CLASS}
+                    render={<Link href={explorerHref} onClick={startTour} data-tour="restart" />}
+                  >
+                    <Compass />
+                    <span>Take the tour</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
                 <SidebarMenuItem>
                   <SidebarMenuButton
                     tooltip="Documentation"

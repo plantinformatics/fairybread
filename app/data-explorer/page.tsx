@@ -2,15 +2,19 @@
 
 import { useQueryState } from 'nuqs';
 import { useState } from 'react';
-import { searchParams } from '@/config/search-params';
+import { CUSTOM_LIST_FILTER_KEY, searchParams } from '@/config/search-params';
 import { useTheme } from '@/context/theme-context';
 import { usePreferences } from '@/context/preferences-context';
 import { usePcaData } from '@/context/pca-data-context';
+import { useCustomList } from '@/context/custom-list-context';
+import { useTour } from '@/context/tour-context';
+import { isConflictingList } from '@/lib/customListParseMatch';
 
 import { PcaTable, type TableFiltered } from '@/components/data-explorer/pca-table';
 import { PcaPlot } from "@/components/data-explorer/pca-plot";
 import { DEFAULT_PLOT_HEIGHT, ResizablePlotPanel } from '@/components/data-explorer/resizable-plot-panel';
 import { CustomListConflictDialog } from '@/components/data-explorer/custom-list-conflict-dialog';
+import { ExplorerTour } from '@/components/data-explorer/explorer-tour';
 import BottomFooter from '@/components/bottom-footer';
 
 export default function Page() {
@@ -20,6 +24,13 @@ export default function Page() {
   const [groupBy, setGroupBy] = useQueryState("groupBy", searchParams.groupBy);
   const { palette, resizablePlot } = usePreferences();
   const { isDark: isDarkMode } = useTheme();
+
+  const { isTourActive, endTour } = useTour();
+  const { customList } = useCustomList();
+  const [urlCustomList] = useQueryState(CUSTOM_LIST_FILTER_KEY, searchParams[CUSTOM_LIST_FILTER_KEY]);
+  const isPlotReady = !isLoading && rawData.length > 0;
+  // The conflict dialog needs an answer first, so the tour waits for it.
+  const showTour = isTourActive && isPlotReady && !isConflictingList(customList, urlCustomList ?? []);
 
   const [chartSelection, setChartSelection] = useState<{ IID: string[] }>({
     IID: [] 
@@ -69,7 +80,8 @@ export default function Page() {
       setTableFiltered={setTableFiltered} 
       />
       <BottomFooter></BottomFooter>
-      <CustomListConflictDialog isPlotReady={!isLoading && rawData.length > 0} />
+      <CustomListConflictDialog isPlotReady={isPlotReady} />
+      {showTour && <ExplorerTour onEnd={endTour} />}
     </div>
   );
 }
