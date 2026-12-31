@@ -8,9 +8,9 @@ test("splitNdjsonLines returns complete lines and keeps the partial tail", () =>
 })
 
 test("describeLoadProgress reports Genolink page progress", () => {
-  const d = describeLoadProgress({ stage: 'passport', pagesDone: 1, totalPages: 4, received: 3000, totalSamples: 11500 })
+  const d = describeLoadProgress({ stage: 'passport', chunksDone: 1, totalChunks: 4, received: 3000, totalSamples: 11500 })
   expect(d.step).toBe(2)
-  expect(d.title).toContain('1 of 4 pages received')
+  expect(d.title).toContain('1 of 4 batches received')
   expect(d.detail).toContain('3,000 of 11,500')
   expect(d.fraction).toBe(0.25)
 })

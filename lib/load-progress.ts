@@ -10,7 +10,7 @@ import type { PCAPassportData } from '@/config/table-and-filter-config';
 
 export type LoadProgress =
   | { stage: 'pca-file' }
-  | { stage: 'passport'; pagesDone: number; totalPages: number; received: number; totalSamples: number }
+  | { stage: 'passport'; chunksDone: number; totalChunks: number; received: number; totalSamples: number }
   | { stage: 'merging'; totalSamples: number }
   | { stage: 'downloading'; receivedBytes: number; totalBytes: number };
 
@@ -39,9 +39,9 @@ export function describeLoadProgress(progress: LoadProgress): LoadProgressDescri
     case 'passport':
       return {
         step: 2,
-        title: `Fetching passport data from Genolink (${progress.pagesDone} of ${progress.totalPages} pages received)`,
+        title: `Fetching passport data from Genolink (${progress.chunksDone} of ${progress.totalChunks} batches received)`,
         detail: `${formatCount(progress.received)} of ${formatCount(progress.totalSamples)} accessions received. Uncached requests can take a few minutes.`,
-        fraction: progress.totalPages > 0 ? progress.pagesDone / progress.totalPages : undefined,
+        fraction: progress.totalChunks > 0 ? progress.chunksDone / progress.totalChunks : undefined,
       };
     case 'merging':
       return { step: 3, title: `Merging passport and PCA data for ${formatCount(progress.totalSamples)} accessions` };

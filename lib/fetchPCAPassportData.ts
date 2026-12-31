@@ -67,8 +67,10 @@ async function fetchAndParsePveFile(pveFileUrl: string, noCache: boolean, tags: 
   }
 }
 
+type GenolinkPage = { content?: Record<string, unknown>[]; last?: boolean; totalPages?: number };
+
 /** Fetches one page of passport data from Genolink for the given genotype IDs. */
-async function fetchPassportPage(pageNum: number, ids: string[], selectFields: string, pageSize: number): Promise<{ content?: Record<string, unknown>[] }> {
+async function fetchPassportPage(pageNum: number, ids: string[], selectFields: string, pageSize: number): Promise<GenolinkPage> {
   const queryParams = new URLSearchParams({
     select: selectFields,
     l: String(pageSize),
@@ -93,6 +95,20 @@ async function fetchPassportPage(pageNum: number, ids: string[], selectFields: s
   return await response.json();
 }
 
+/**
+ * Fetches all passport rows for one chunk of genotype IDs. Genolink looks up every ID in the body
+ * on each request, so a request should only carry the IDs it wants rows for.
+ * One page normally covers a chunk. If Genolink reports more, the rest are fetched too.
+ */
+export async function fetchPassportChunk(ids: string[], selectFields: string, pageSize: number): Promise<Record<string, unknown>[]> {
+  const firstPage = await fetchPassportPage(0, ids, selectFields, pageSize);
+  const totalPages = firstPage.last === false ? firstPage.totalPages ?? 1 : 1;
+  const remainingPages = await Promise.all(
+    Array.from({ length: Math.max(totalPages - 1, 0) }, (_, i) => fetchPassportPage(i + 1, ids, selectFields, pageSize))
+  );
+  return [firstPage, ...remainingPages].flatMap((page) => page.content ?? []);
+}
+
 export type PCAPassportFetchResult = {
   data: PCAPassportData[];
   /** Proportion of variance explained per PC (index 0 = PC1), or null if unavailable. */
@@ -100,9 +116,9 @@ export type PCAPassportFetchResult = {
 };
 
 export type FetchPCAPassportOptions = {
-  /** Skip every cache layer (PCA/PVE file fetch cache and per-page unstable_cache). For performance testing. */
+  /** Skip every cache layer (PCA/PVE file fetch cache and per-chunk unstable_cache). For performance testing. */
   noCache?: boolean;
-  /** Called as each loading step starts and as each Genolink page arrives. */
+  /** Called as each loading step starts and as each chunk of passport rows arrives. */
   onProgress?: (progress: LoadProgress) => void;
 };
 
@@ -141,56 +157,59 @@ export async function fetchPCAPassportData(
       console.log(chalk.yellow(`⚠ Skipping ${unqueryable.length} non-AGG genotype IDs Genolink can't look up: ${unqueryable.join(', ')}`));
     }
     
-    const maxPassportDataLength = 3000; // keep the size of each page less than 2MB to enable nextJS caching
+    const genotypeIdsPerRequest = 3000; // keep each response less than 2MB to enable nextJS caching
     const cacheTimeoutSeconds = 86400; // Cache timeout: 1 day (86400 seconds) - keep in sync with fileFetchOptions' revalidate above
     const totalSamples = genotypeIds.length;
-    const totalPages = Math.ceil(totalSamples / maxPassportDataLength);
+    const idChunks = Array.from({ length: Math.ceil(totalSamples / genotypeIdsPerRequest) }, (_, i) =>
+      genotypeIds.slice(i * genotypeIdsPerRequest, (i + 1) * genotypeIdsPerRequest)
+    );
     const selectFields = passportDataSelectFields.join(',');
     
     console.log(debug(`Total samples requested: ${totalSamples}`));
-    console.log(debug(`Total pages to fetch: ${totalPages} (in parallel)`));
+    console.log(debug(`Total chunks to fetch: ${idChunks.length} of up to ${genotypeIdsPerRequest} IDs (in parallel)`));
     
-    // Fetch all pages concurrently. Each page is wrapped in unstable_cache for
+    // Fetch all chunks concurrently. Each chunk is wrapped in unstable_cache for
     // POST request caching, unless caching is disabled for performance testing.
+    // unstable_cache also keys on the arguments, so a changed ID list misses the cache.
     const passportStart = performance.now();
-    let pagesDone = 0;
+    let chunksDone = 0;
     let received = 0;
-    onProgress({ stage: 'passport', pagesDone, totalPages, received, totalSamples });
-    const pages = await Promise.all(
-      Array.from({ length: totalPages }, async (_, pageNumber) => {
+    onProgress({ stage: 'passport', chunksDone, totalChunks: idChunks.length, received, totalSamples });
+    const chunks = await Promise.all(
+      idChunks.map(async (ids, chunkIndex) => {
         const startTime = performance.now();
 
-        const pageData = noCache
-          ? await fetchPassportPage(pageNumber, genotypeIds, selectFields, maxPassportDataLength)
+        const chunkRows = noCache
+          ? await fetchPassportChunk(ids, selectFields, genotypeIdsPerRequest)
           : await unstable_cache(
-              fetchPassportPage,
-              [`passport-data-${PCAFile}-${subset}-page-${pageNumber}`],
+              fetchPassportChunk,
+              [`passport-data-${PCAFile}-${subset}-chunk-${chunkIndex}`],
               {
                 revalidate: cacheTimeoutSeconds,
                 tags: cacheTags
               }
-            )(pageNumber, genotypeIds, selectFields, maxPassportDataLength);
+            )(ids, selectFields, genotypeIdsPerRequest);
 
         const requestDuration = ((performance.now() - startTime) / 1000).toFixed(2);
-        const pageContent = (pageData.content || []).map((item) => replaceNullsWithMissing(joinListFields(item)) as PassportRow);
+        const chunkContent = chunkRows.map((item) => replaceNullsWithMissing(joinListFields(item)) as PassportRow);
 
-        // Calculate page size in bytes
-        const pageSizeBytes = new Blob([JSON.stringify(pageData)]).size;
-        const pageSizeKB = (pageSizeBytes / 1024).toFixed(2);
-        const pageSizeMB = (pageSizeBytes / (1024 * 1024)).toFixed(2);
+        // Calculate chunk size in bytes
+        const chunkSizeBytes = new Blob([JSON.stringify(chunkRows)]).size;
+        const chunkSizeKB = (chunkSizeBytes / 1024).toFixed(2);
+        const chunkSizeMB = (chunkSizeBytes / (1024 * 1024)).toFixed(2);
 
-        pagesDone += 1;
-        received += pageContent.length;
-        onProgress({ stage: 'passport', pagesDone, totalPages, received, totalSamples });
+        chunksDone += 1;
+        received += chunkContent.length;
+        onProgress({ stage: 'passport', chunksDone, totalChunks: idChunks.length, received, totalSamples });
 
-        console.log(chalk.green(`✓ Page ${pageNumber + 1}/${totalPages} received: ${pageContent.length} items (${pageSizeKB} KB / ${pageSizeMB} MB) in ${requestDuration}s`));
-        return pageContent;
+        console.log(chalk.green(`✓ Chunk ${chunkIndex + 1}/${idChunks.length} received: ${chunkContent.length} items for ${ids.length} IDs (${chunkSizeKB} KB / ${chunkSizeMB} MB) in ${requestDuration}s`));
+        return chunkContent;
       })
     );
-    const allPassportData = pages.flat();
+    const allPassportData = chunks.flat();
     console.log(debug(`Passport data fetched in ${((performance.now() - passportStart) / 1000).toFixed(2)}s`));
     
-    console.log(debug(`All pages fetched successfully. Total items: ${allPassportData.length}`));
+    console.log(debug(`All chunks fetched successfully. Total items: ${allPassportData.length}`));
     
     // Joined by accession, not genotype ID: Genolink returns one passport row per accession,
     // but an accession genotyped more than once has several PCA rows.

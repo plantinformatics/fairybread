@@ -126,7 +126,7 @@ Writes one TSV per dataset to `logs/missing-passport-<crop>-<subset>.tsv` (gitig
 1. The app redirects `/` to `/data-explorer`
 2. A selected crop file is read from the `file` URL param (default: `Wheat`)
 3. PCA coordinates are fetched and parsed
-4. Genotype IDs are batched into paged Genolink requests
+4. Genotype IDs are split into chunks of 3,000, each sent in its own Genolink request
 5. Passport rows are normalized and merged with PCA rows by genotype ID
 6. Resulting merged rows drive both the Plotly chart and TanStack table
 
