@@ -6,7 +6,7 @@ type LoadingOverlayProps = {
   message?: string;
   /** Server-reported data loading step. When set, replaces `message` with step details. */
   progress?: LoadProgress | null;
-  /** Points are already drawn, so sit in the corner instead of covering the plot. */
+  /** Points are already drawn, so leave the plot visible and usable. */
   isPreview?: boolean;
 };
 
@@ -17,13 +17,12 @@ export function LoadingOverlay({ message = "Loading...", progress = null, isPrev
   return (
     <div
       className={cn(
-        "absolute inset-0 z-10 flex",
-        isPreview
-          ? "pointer-events-none items-start justify-start pt-3 pl-16"
-          : "bg-background/70 items-center justify-center backdrop-blur-xs",
+        // The box has a fixed size and stays centred, so it doesn't jump when the points appear or its text changes
+        "absolute inset-0 z-10 flex items-center justify-center",
+        isPreview ? "pointer-events-none" : "bg-background/70 backdrop-blur-xs",
       )}
     >
-      <div className="text-muted-foreground bg-card rounded-md text-sm shadow-xs flex max-w-md flex-col gap-2 border px-4 py-3">
+      <div className="text-muted-foreground bg-card rounded-md text-sm shadow-xs flex h-36 w-md flex-col gap-2 border px-4 py-3">
         <div className="flex items-center gap-2 leading-none font-medium">
           <svg
             className="text-muted-foreground -ml-1 h-5 w-5 shrink-0 animate-spin"
