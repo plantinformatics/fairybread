@@ -1,6 +1,7 @@
 import type { PlotData } from 'plotly.js';
 import type { PcAxes } from '@/context/preferences-context';
 import type { PCAPassportData } from '@/config/table-and-filter-config';
+import type { PCARow } from '@/lib/load-progress';
 import { chartColourPalettes } from '@/config/chart-config';
 
 export type GroupedEntry = [string, PCAPassportData[]];
@@ -169,6 +170,23 @@ export function createPlotData(
         "<extra></extra>",
       }
     })
+}
+
+/** One grey trace of every PCA row, shown until the passport data needed for groups arrives. */
+export function createPreviewPlotData(rows: PCARow[], { x, y, z }: PcAxes): Partial<PlotData>[] {
+  return [{
+    uid: "preview",
+    x: rows.map((row) => row[x]),
+    y: rows.map((row) => row[y]),
+    ...(z && { z: rows.map((row) => row[z]) }),
+    text: rows.map((row) => row.IID),
+    showlegend: false,
+    opacity: 0.5,
+    mode: "markers" as const,
+    type: z ? "scatter3d" as const : "scattergl" as const,
+    marker: { size: z ? 3 : 5, color: NOT_MATCH_COLOR },
+    hovertemplate: "<b>%{text}</b><extra></extra>",
+  }];
 }
 
 /**

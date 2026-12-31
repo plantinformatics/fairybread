@@ -1,8 +1,8 @@
 /**
  * Progress reporting for the PCA passport data load.
  *
- * `/api/pca-passport-data` streams newline-delimited JSON (NDJSON): zero or more
- * `progress` events while the server works, then a single `result` or `error`.
+ * `/api/pca-passport-data` streams newline-delimited JSON (NDJSON): `progress` events while the
+ * server works, one `pca` event with the plot coordinates, then a single `result` or `error`.
  * The client turns each progress event into the text shown on the plot spinner.
  */
 
@@ -14,9 +14,15 @@ export type LoadProgress =
   | { stage: 'merging'; totalSamples: number }
   | { stage: 'downloading'; receivedBytes: number; totalBytes: number };
 
+export type PCARow = PCAPassportData['pca'];
+export type PassportOnlyRow = Omit<PCAPassportData, 'pca'>;
+
 export type PcaDataStreamEvent =
   | { type: 'progress'; progress: LoadProgress }
-  | { type: 'result'; data: PCAPassportData[]; pve: number[] | null }
+  /** PCA rows, sent before the passport data so the plot can be drawn early. */
+  | { type: 'pca'; rows: PCARow[]; pve: number[] | null }
+  /** Rows without their `pca`, which the client already has. See `attachPcaRows`. */
+  | { type: 'result'; data: PassportOnlyRow[] }
   | { type: 'error'; error: string };
 
 export const LOAD_STAGE_COUNT = 4;
@@ -53,6 +59,15 @@ export function describeLoadProgress(progress: LoadProgress): LoadProgressDescri
         fraction: progress.totalBytes > 0 ? Math.min(progress.receivedBytes / progress.totalBytes, 1) : undefined,
       };
   }
+}
+
+/** Puts the PCA rows sent in the `pca` event back onto the passport rows from the `result` event. */
+export function attachPcaRows(rows: PassportOnlyRow[], pcaRows: PCARow[]): PCAPassportData[] {
+  const pcaById = new Map(pcaRows.map((pca) => [pca.IID, pca]));
+  return rows.flatMap((row) => {
+    const pca = pcaById.get(row.genotypeID);
+    return pca ? [{ ...row, pca }] : [];
+  });
 }
 
 /** Splits buffered NDJSON text into complete lines plus the trailing partial line. */

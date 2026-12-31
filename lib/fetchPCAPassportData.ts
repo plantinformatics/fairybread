@@ -6,10 +6,8 @@ import { parse } from "csv-parse/sync";
 
 import { joinListFields, replaceNullsWithMissing } from '@/lib/dataProcessing'
 import { GENOLINK_QUERY_URL, mergePassportByAccession, partitionGenolinkIds } from '@/lib/genolink-ids'
-import type { LoadProgress } from '@/lib/load-progress'
+import type { LoadProgress, PCARow } from '@/lib/load-progress'
 import { datasetCacheTags } from '@/lib/cache-tags'
-
-type PCARow = PCAPassportData['pca'];
 
 /** A passport row as Genolink returns it, before it is merged with its PCA rows. */
 type PassportRow = Omit<PCAPassportData, 'pca' | 'otherGenotypeIDs'> & { genotypeID: string | string[] };
@@ -109,24 +107,24 @@ export async function fetchPassportChunk(ids: string[], selectFields: string, pa
   return [firstPage, ...remainingPages].flatMap((page) => page.content ?? []);
 }
 
-export type PCAPassportFetchResult = {
-  data: PCAPassportData[];
-  /** Proportion of variance explained per PC (index 0 = PC1), or null if unavailable. */
-  pve: number[] | null;
-};
-
 export type FetchPCAPassportOptions = {
   /** Skip every cache layer (PCA/PVE file fetch cache and per-chunk unstable_cache). For performance testing. */
   noCache?: boolean;
   /** Called as each loading step starts and as each chunk of passport rows arrives. */
   onProgress?: (progress: LoadProgress) => void;
+  /**
+   * Called once the PCA files load, before any passport data is fetched. `rows` leaves out IDs
+   * Genolink can't look up. `pve` is the proportion of variance explained per PC (index 0 = PC1),
+   * or null if unavailable.
+   */
+  onPcaLoaded?: (rows: PCARow[], pve: number[] | null) => void;
 };
 
 export async function fetchPCAPassportData(
   PCAFile: string,
   subset: string = ALL_ACCESSIONS_SUBSET,
-  { noCache = false, onProgress = () => {} }: FetchPCAPassportOptions = {},
-): Promise<PCAPassportFetchResult> {
+  { noCache = false, onProgress = () => {}, onPcaLoaded = () => {} }: FetchPCAPassportOptions = {},
+): Promise<PCAPassportData[]> {
   try {
     const debug = chalk.blue;
     const overallStart = performance.now();
@@ -156,7 +154,9 @@ export async function fetchPCAPassportData(
     if (unqueryable.length > 0) {
       console.log(chalk.yellow(`⚠ Skipping ${unqueryable.length} non-AGG genotype IDs Genolink can't look up: ${unqueryable.join(', ')}`));
     }
-    
+    const unqueryableIds = new Set(unqueryable);
+    onPcaLoaded(PCAData.filter((row) => !unqueryableIds.has(row.IID)), pve);
+
     const genotypeIdsPerRequest = 3000; // keep each response less than 2MB to enable nextJS caching
     const cacheTimeoutSeconds = 86400; // Cache timeout: 1 day (86400 seconds) - keep in sync with fileFetchOptions' revalidate above
     const totalSamples = genotypeIds.length;
@@ -234,7 +234,7 @@ export async function fetchPCAPassportData(
       console.log(debug(`PVE loaded: ${pve.length} components`));
     }
 
-    return { data: mergedData, pve };
+    return mergedData;
   } catch (error) {
     console.error('Error fetching PCA passport data:', error);
     throw error;

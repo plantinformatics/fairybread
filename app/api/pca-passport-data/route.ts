@@ -5,7 +5,8 @@ import { createCancellableStream } from '@/lib/cancellable-stream';
 import type { PcaDataStreamEvent } from '@/lib/load-progress';
 
 /**
- * Streams NDJSON: `progress` events while loading, then one `result` or `error`.
+ * Streams NDJSON: `progress` events while loading, a `pca` event once the plot coordinates are
+ * ready, then one `result` or `error`.
  * Errors after the stream opens can't change the HTTP status, so they're sent as an event.
  */
 export async function GET(request: NextRequest) {
@@ -26,11 +27,14 @@ export async function GET(request: NextRequest) {
     const send = (event: PcaDataStreamEvent) => write(encoder.encode(JSON.stringify(event) + '\n'));
 
     try {
-      const result = await fetchPCAPassportData(file, subset, {
+      const mergedRows = await fetchPCAPassportData(file, subset, {
         noCache,
         onProgress: (progress) => send({ type: 'progress', progress }),
+        onPcaLoaded: (rows, pve) => send({ type: 'pca', rows, pve }),
       });
-      const resultLine = encoder.encode(JSON.stringify({ type: 'result', ...result } satisfies PcaDataStreamEvent) + '\n');
+      // JSON.stringify drops undefined, so the PCA rows already sent aren't sent twice
+      const data = mergedRows.map((row) => ({ ...row, pca: undefined }));
+      const resultLine = encoder.encode(JSON.stringify({ type: 'result', data } satisfies PcaDataStreamEvent) + '\n');
       send({ type: 'progress', progress: { stage: 'downloading', receivedBytes: 0, totalBytes: resultLine.byteLength } });
       write(resultLine);
     } catch (error) {
