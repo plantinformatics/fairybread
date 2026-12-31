@@ -35,7 +35,7 @@ FairyBread currently supports the crops below. PCA coordinates for each crop are
 | Barley | All Accessions (AGG + CAIGE, merged) | [10.7910/DVN/LXU0WD](https://doi.org/10.7910/DVN/LXU0WD), [10.7910/DVN/AMFC6F](https://doi.org/10.7910/DVN/AMFC6F), [10.7910/DVN/NIPYNS](https://doi.org/10.7910/DVN/NIPYNS) |
 | Barley | AGG accessions only | [10.7910/DVN/LXU0WD](https://doi.org/10.7910/DVN/LXU0WD) |
 | Chickpea | All Accessions | [10.7910/DVN/ECQ4NC](https://doi.org/10.7910/DVN/ECQ4NC) |
-| Field Pea | All Accessions | [10.7910/DVN/A6WGYS](https://doi.org/10.7910/DVN/A6WGYS) |
+| Field Pea | All Accessions | [10.7910/DVN/V1UIAD](https://doi.org/10.7910/DVN/V1UIAD) |
 | Lentil | All Accessions | [10.7910/DVN/T0TDAS](https://doi.org/10.7910/DVN/T0TDAS) |
 | Lupin | All Accessions | [10.7910/DVN/FVTFIL](https://doi.org/10.7910/DVN/FVTFIL) |
 

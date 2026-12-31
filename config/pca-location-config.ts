@@ -78,9 +78,9 @@ export const PCAFileInfo = new Map<string, PCACropConfig>([
     }],
     ['Field Pea', {
         allAccessions: {
-            fileUrl: blobUrl('field-pea-250801-all.pcs.txt'),
-            citations: [{ title: 'AGG Field pea - Release 250801', doiUrl: 'https://doi.org/10.7910/DVN/A6WGYS' }],
-            pveFileUrl: blobUrl('field-pea-250801-all.pve.txt'),
+            fileUrl: blobUrl('field-pea-261209-all.pcs.txt'),
+            citations: [{ title: 'AGG Field pea - Release 261209', doiUrl: 'https://doi.org/10.7910/DVN/V1UIAD' }],
+            pveFileUrl: blobUrl('field-pea-261209-all.pve.txt'),
         },
     }],
     ['Chickpea', {
