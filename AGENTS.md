@@ -40,6 +40,7 @@ Where things live:
 - `components/ui`, `components/reui`: vendored component libraries. Avoid editing unless fixing a bug in them
 - `lib/analytics.ts`: every custom Vercel Web Analytics event, sent with `trackEvent`. Max 2 properties per event (Vercel Pro limit)
 - `lib/client-errors.ts`: browser errors, posted to `/api/client-errors` and logged as `Browser error:` in Vercel's runtime logs
+- `vercel.json`: runs the server functions in Sydney (`syd1`), close to our users. Vercel's default is US East
 - README covers adding crops, subsets and passport fields
 
 ## Data files
