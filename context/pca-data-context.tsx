@@ -24,7 +24,7 @@ import { ALL_ACCESSIONS_SUBSET } from '@/config/pca-location-config';
 import { CUSTOM_LIST_FILTER_KEY, searchParams } from '@/config/search-params';
 import { datasetName, loadDurationBucket, trackEvent, type LoadResult } from '@/lib/analytics';
 import { reportClientError } from '@/lib/client-errors';
-import { splitNdjsonLines, type LoadProgress, type PcaDataStreamEvent } from '@/lib/load-progress';
+import { attachPcaRows, splitNdjsonLines, type LoadProgress, type PCARow, type PcaDataStreamEvent } from '@/lib/load-progress';
 
 // ---------------------------------------------------------------------------
 // Shape of the value stored in the context
@@ -46,6 +46,8 @@ interface PcaDataContextValue {
   dataset: string;
   /** The full loaded dataset for the selected crop/subset. Empty array while loading. */
   rawData: PCAPassportData[];
+  /** PCA rows to plot while passport data is still loading. Null before they arrive and once the load ends. */
+  previewRows: PCARow[] | null;
   /** Proportion of variance explained per PC (index 0 = PC1), or null if unavailable. */
   pve: number[] | null;
   /** True while the fetch request is in-flight. Use this to show spinners/skeletons. */
@@ -81,7 +83,7 @@ const PcaDataContext = createContext<PcaDataContextValue | undefined>(undefined)
  *  1. Owning the `file` and `subset` query-param state via nuqs.
  *  2. Fetching (and re-fetching when `file` or `subset` changes) via
  *     `fetchPCAPassportData`.
- *  3. Exposing `{ file, setFile, subset, setSubset, dataset, rawData, pve, isLoading, loadProgress, hasLoadError, reload }` to
+ *  3. Exposing `{ file, setFile, subset, setSubset, dataset, rawData, previewRows, pve, isLoading, loadProgress, hasLoadError, reload }` to
  *     any descendant that calls `usePcaData()`.
  */
 export function PcaDataProvider({ children }: { children: React.ReactNode }) {
@@ -110,6 +112,7 @@ export function PcaDataProvider({ children }: { children: React.ReactNode }) {
   };
 
   const [rawData, setRawData] = useState<PCAPassportData[]>([]);
+  const [previewRows, setPreviewRows] = useState<PCARow[] | null>(null);
   const [pve, setPve] = useState<number[] | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [loadProgress, setLoadProgress] = useState<LoadProgress | null>(null);
@@ -138,6 +141,7 @@ export function PcaDataProvider({ children }: { children: React.ReactNode }) {
     async function loadData() {
       setIsLoading(true);
       setLoadProgress(null);
+      setPreviewRows(null);
       setHasLoadError(false);
 
       try {
@@ -152,11 +156,12 @@ export function PcaDataProvider({ children }: { children: React.ReactNode }) {
           throw new Error(`Failed to fetch PCA passport data (${res.status}): ${body}`);
         }
 
-        // The response is NDJSON: progress events, then a single (large) result line.
+        // The response is NDJSON: progress events and the PCA rows, then a single (large) result line.
         const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
         let pending: string[] = [];
         let pendingLength = 0;
         let download: { totalBytes: number } | null = null;
+        let pcaRows: PCARow[] = [];
         let result: Extract<PcaDataStreamEvent, { type: 'result' }> | null = null;
 
         while (true) {
@@ -176,7 +181,11 @@ export function PcaDataProvider({ children }: { children: React.ReactNode }) {
               const event = JSON.parse(line) as PcaDataStreamEvent;
               if (event.type === 'error') throw new Error(event.error);
               if (event.type === 'result') result = event;
-              else {
+              else if (event.type === 'pca') {
+                pcaRows = event.rows;
+                setPreviewRows(event.rows);
+                setPve(event.pve);
+              } else {
                 if (event.progress.stage === 'downloading') download = { totalBytes: event.progress.totalBytes };
                 setLoadProgress(event.progress);
               }
@@ -189,8 +198,7 @@ export function PcaDataProvider({ children }: { children: React.ReactNode }) {
 
         if (!result) throw new Error('PCA passport data stream ended without a result');
         if (!controller.signal.aborted) {
-          setRawData(result.data);
-          setPve(result.pve);
+          setRawData(attachPcaRows(result.data, pcaRows));
           trackLoad(result.data.length === 0 ? 'empty' : loadDurationBucket(performance.now() - startTime));
         }
       } catch (error) {
@@ -204,6 +212,7 @@ export function PcaDataProvider({ children }: { children: React.ReactNode }) {
       } finally {
         if (!controller.signal.aborted) {
           setIsLoading(false);
+          setPreviewRows(null);
         }
       }
     }
@@ -218,7 +227,7 @@ export function PcaDataProvider({ children }: { children: React.ReactNode }) {
   }, [file, subset, dataset, noCache, loadAttempt]);
 
   return (
-    <PcaDataContext.Provider value={{ file, setFile, subset, setSubset, dataset, rawData, pve, isLoading, loadProgress, hasLoadError, reload }}>
+    <PcaDataContext.Provider value={{ file, setFile, subset, setSubset, dataset, rawData, previewRows, pve, isLoading, loadProgress, hasLoadError, reload }}>
       {children}
     </PcaDataContext.Provider>
   );

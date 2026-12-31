@@ -3,7 +3,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useCallback, useEffect, useRef, useMemo } from "react";
 import type { PlotSelectionEvent } from "plotly.js";
 
-import { buildGroupedEntries, createPlotData, separateUnmatched, TEXT_FILTER_GROUP_BY } from "@/lib/dataProcessing";
+import { buildGroupedEntries, createPlotData, createPreviewPlotData, separateUnmatched, TEXT_FILTER_GROUP_BY } from "@/lib/dataProcessing";
 import { chartConfig, buildChartLayout } from "@/config/chart-config";
 import { groupByLabel, type PCAPassportData } from "@/config/table-and-filter-config";
 import type { TableFiltered } from "@/components/data-explorer/pca-table";
@@ -12,7 +12,7 @@ import { LoadingOverlay } from "@/components/data-explorer/pca-plot-loading-over
 import { usePcaData } from "@/context/pca-data-context";
 import { usePreferences } from "@/context/preferences-context";
 import { trackEvent } from "@/lib/analytics";
-import type { LoadProgress } from "@/lib/load-progress";
+import type { LoadProgress, PCARow } from "@/lib/load-progress";
 
 const Plot = dynamic(() => import("react-plotly.js"), {
   ssr: false,
@@ -22,6 +22,7 @@ const Plot = dynamic(() => import("react-plotly.js"), {
 
 export function PcaPlot({
   rawData, 
+  previewRows,
   isLoading,
   loadProgress = null,
   hasLoadError,
@@ -34,6 +35,8 @@ export function PcaPlot({
   pve = null,
 }:{ 
   rawData: PCAPassportData[];
+  /** Drawn as plain grey points while passport data loads. */
+  previewRows: PCARow[] | null;
   isLoading: boolean;
   loadProgress?: LoadProgress | null;
   hasLoadError: boolean;
@@ -75,7 +78,10 @@ export function PcaPlot({
     };
   }, []);
 
+  const isPreview = previewRows !== null;
+
   const data = useMemo(() => {
+    if (previewRows) return createPreviewPlotData(previewRows, pcAxes);
     const groups = buildGroupedEntries(rawData, groupBy, tableFiltered.IID);
     const showsUnmatched = tableFiltered.hasActiveFilter && groupBy !== TEXT_FILTER_GROUP_BY;
     return createPlotData(showsUnmatched ? separateUnmatched(groups, tableFiltered.IID) : groups, {
@@ -84,16 +90,18 @@ export function PcaPlot({
       pcAxes,
       palette,
     });
-  }, [rawData, groupBy, tableFiltered, pcAxes, palette]);
+  }, [rawData, previewRows, groupBy, tableFiltered, pcAxes, palette]);
 
 
   // Used because dark mode needs to be an explicit theme change for plotly
   const dynamicLayout = useMemo(() => {
     return {
       ...buildChartLayout(isDarkMode, pcAxes, pve, squarePlot),
-      selectionrevision: `selection-${selectionRevision}`,
+      // Selecting filters the table, which has no rows until the passport data arrives.
+      ...(isPreview && { dragmode: "pan" as const }),
+      selectionrevision: isPreview ? "preview" : `selection-${selectionRevision}`,
     };
-  }, [isDarkMode, pcAxes, pve, squarePlot, selectionRevision]);
+  }, [isDarkMode, pcAxes, pve, squarePlot, selectionRevision, isPreview]);
 
   const handleSelected = useCallback((eventData: Readonly<PlotSelectionEvent>) => {
     if (eventData?.points?.length > 0) {
@@ -105,11 +113,9 @@ export function PcaPlot({
     }
   }, [setChartSelection, dataset, groupBy]);
 
-  const isPlotLoading = isLoading;
-
   return (
       <div ref={containerRef} className="relative w-full h-full min-w-0 overflow-hidden box-border">
-        {isPlotLoading && <LoadingOverlay message="Loading plot..." progress={isLoading ? loadProgress : null} />}
+        {isLoading && <LoadingOverlay message="Loading plot..." progress={loadProgress} isPreview={isPreview} />}
         {hasLoadError && (
           <div className="absolute inset-0 z-10 flex items-center justify-center bg-background p-4">
             <DataLoadError />
@@ -121,7 +127,7 @@ export function PcaPlot({
           config={chartConfig}
           useResizeHandler={true}
           style={{ width: "100%", height: "100%" }}
-          onSelected={handleSelected}
+          onSelected={isPreview ? undefined : handleSelected}
         />
     </div>
   )

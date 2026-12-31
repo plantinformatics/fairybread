@@ -3,6 +3,7 @@ import {
   buildGroupedEntries,
   buildRowColorMap,
   createPlotData,
+  createPreviewPlotData,
   joinListFields,
   replaceNullsWithMissing,
   separateUnmatched,
@@ -150,5 +151,20 @@ describe("separateUnmatched", () => {
     const filtered = createPlotData(separateUnmatched(groups, ["3"]), options)
     expect(filtered.map((trace) => trace.name)).toEqual(["Not Match (2)", "IND (1)"])
     expect(colorOf(filtered, "IND (1)")).toBe(colorOf(all, "IND (1)"))
+  })
+})
+
+describe("createPreviewPlotData", () => {
+  const rows = [{ IID: "a", PC1: "1", PC2: "2", PC3: "3" }, { IID: "b", PC1: "4", PC2: "5", PC3: "6" }] as PCAPassportData["pca"][]
+
+  test("draws every row in one trace on the chosen axes", () => {
+    const traces = createPreviewPlotData(rows, { x: "PC2", y: "PC1", z: null })
+    expect(traces).toHaveLength(1)
+    expect(traces[0]).toMatchObject({ x: ["2", "5"], y: ["1", "4"], text: ["a", "b"], type: "scattergl" })
+  })
+
+  test("uses a 3D trace when a Z axis is set", () => {
+    const [trace] = createPreviewPlotData(rows, { x: "PC1", y: "PC2", z: "PC3" })
+    expect(trace).toMatchObject({ z: ["3", "6"], type: "scatter3d" })
   })
 })

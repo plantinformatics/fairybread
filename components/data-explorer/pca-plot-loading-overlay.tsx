@@ -1,18 +1,28 @@
 import { useEffect, useState } from "react";
+import { cn } from "@/lib/utils";
 import { describeLoadProgress, LOAD_STAGE_COUNT, type LoadProgress } from "@/lib/load-progress";
 
 type LoadingOverlayProps = {
   message?: string;
   /** Server-reported data loading step. When set, replaces `message` with step details. */
   progress?: LoadProgress | null;
+  /** Points are already drawn, so sit in the corner instead of covering the plot. */
+  isPreview?: boolean;
 };
 
-export function LoadingOverlay({ message = "Loading...", progress = null }: LoadingOverlayProps) {
+export function LoadingOverlay({ message = "Loading...", progress = null, isPreview = false }: LoadingOverlayProps) {
   const elapsedSeconds = useElapsedSeconds();
   const description = progress ? describeLoadProgress(progress) : null;
 
   return (
-    <div className="bg-background/70 absolute inset-0 z-10 flex items-center justify-center backdrop-blur-xs">
+    <div
+      className={cn(
+        "absolute inset-0 z-10 flex",
+        isPreview
+          ? "pointer-events-none items-start justify-start pt-3 pl-16"
+          : "bg-background/70 items-center justify-center backdrop-blur-xs",
+      )}
+    >
       <div className="text-muted-foreground bg-card rounded-md text-sm shadow-xs flex max-w-md flex-col gap-2 border px-4 py-3">
         <div className="flex items-center gap-2 leading-none font-medium">
           <svg
@@ -52,6 +62,7 @@ export function LoadingOverlay({ message = "Loading...", progress = null }: Load
               Step {description.step} of {LOAD_STAGE_COUNT}
               {description.detail && <> · {description.detail}</>}
             </div>
+            {isPreview && <div className="text-xs leading-snug">Colours, filters and the table appear once this finishes.</div>}
           </>
         )}
       </div>
