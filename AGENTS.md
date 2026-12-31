@@ -28,7 +28,7 @@ Next.js 16 App Router, React 19, Tailwind 4, shadcn/reui components, Plotly, Tan
 Data flow:
 1. `context/pca-data-context.tsx` reads `?file=` / `?subset=` and calls `GET /api/pca-passport-data`
 2. `app/api/pca-passport-data/route.ts` calls `lib/fetchPCAPassportData.ts`
-3. That fetches the PCA TSV (URLs in `config/pca-location-config.ts`), pages genotype IDs to the Genolink API, and merges passport rows with PCA rows by genotype ID. Cached for a day via Next fetch cache / `unstable_cache`
+3. That fetches the PCA TSV (URLs in `config/pca-location-config.ts`), sends genotype IDs to the Genolink API in chunks, and merges passport rows with PCA rows by genotype ID. Cached for a day via Next fetch cache / `unstable_cache`
 4. Merged rows feed the plot (`components/data-explorer/pca-plot.tsx`, traces from `lib/dataProcessing.ts`) and table (`components/data-explorer/pca-table.tsx`, filtering in `lib/filter-engine.ts` + `hooks/use-table-filters.ts`)
 
 Where things live:
