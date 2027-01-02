@@ -53,6 +53,14 @@ Where things live:
 - Genolink returns `genotypeID` as an array when a request holds several genotype IDs of one accession. `accessionOfGenotypeId` accepts both forms `bun run missing-passport` lists every ID without passport data per dataset
 - A dataset can cite several DOIs (`citations` array). Merged datasets list every source, primary first
 
+## Browser tests
+
+- `e2e/*.e2e.ts` are Playwright tests of the main flows at 1280px wide with the sidebar open. CI runs them against the production build and they block merging
+- Run with `bun run build && bun run test:e2e`. They start their own server on port 43117, so the dev server is left alone. First time only: `bunx playwright install --only-shell chromium`
+- `/api/pca-passport-data` is stubbed in the browser (`e2e/support`), so the route, Genolink and the PCA files aren't covered here. Update the stub when the stream's events change
+- Add to them when a change adds a main flow, or fixes a layout or loading bug that `bun test` can't catch. Keep the suite small, and put pure logic in `bun test`
+- Find elements by role, label or `data-tour`. Wait on what the page shows, not on a timer
+
 ## Before calling a change done
 
 - `bun run check` (typecheck + tests) must pass. CI also runs `bun run build`

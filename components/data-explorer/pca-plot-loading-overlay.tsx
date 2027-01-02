@@ -22,7 +22,11 @@ export function LoadingOverlay({ message = "Loading...", progress = null, isPrev
         isPreview ? "pointer-events-none" : "bg-background/70 backdrop-blur-xs",
       )}
     >
-      <div className="text-muted-foreground bg-card rounded-md text-sm shadow-xs flex h-36 w-md flex-col gap-2 border px-4 py-3">
+      <div
+        role="group"
+        aria-label="Loading progress"
+        className="text-muted-foreground bg-card rounded-md text-sm shadow-xs flex h-36 w-md flex-col gap-2 border px-4 py-3"
+      >
         <div className="flex items-center gap-2 leading-none font-medium">
           <svg
             className="text-muted-foreground -ml-1 h-5 w-5 shrink-0 animate-spin"
