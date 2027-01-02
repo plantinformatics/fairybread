@@ -18,3 +18,15 @@ jobs:
       - run: bun run lint
         continue-on-error: true
       - run: bun run build
+      # Browser tests, against the build above. Steps here rather than their own job, as only `check` blocks merging.
+      - run: bunx playwright install --only-shell chromium
+      - run: bun run test:e2e
+        id: e2e
+      - uses: actions/upload-artifact@v7
+        if: failure() && steps.e2e.outcome == 'failure'
+        with:
+          name: playwright-report
+          path: |
+            playwright-report
+            test-results
+          retention-days: 7
