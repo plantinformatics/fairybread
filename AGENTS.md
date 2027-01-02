@@ -55,6 +55,13 @@ Where things live:
 
 ## Before calling a change done
 
-- `bun run check` (typecheck + tests) must pass. CI also runs `bun run build`
-- `bun run lint` has pre-existing `no-explicit-any` errors. Don't add new ones
+- `bun run check` (typecheck + tests + lint) must pass. CI enforces all three and also runs `bun run build`
+- Lint errors block merging, warnings don't
 - Keep each feature to one PR so it can be undone with a single `git revert`
+
+## Merging
+
+- Refactors, tests, docs, and bug fixes with a regression test: open a PR and turn on auto-merge (`gh pr merge --auto --merge`)
+- Visible UI changes: open a PR with before and after screenshots, then wait for the owner
+- Data releases, privacy, new storage, public endpoints, rewriting git history: ask the owner before doing it
+- A change that fits several of these follows the strictest one. An explicit instruction from the owner for a task overrides this section

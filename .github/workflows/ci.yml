@@ -14,7 +14,5 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run typecheck
       - run: bun test
-      # Lint has pre-existing no-explicit-any errors. Make this blocking once they are cleaned up.
       - run: bun run lint
-        continue-on-error: true
       - run: bun run build

@@ -93,10 +93,11 @@ npm run build
 npm run start
 ```
 
-### Lint
+### Check
 
 ```bash
-bun run lint
+bun run check   # typecheck, tests and lint
+bun run lint    # lint only
 ```
 
 ### Check which accessions are missing passport data
